@@ -8,6 +8,8 @@ test('chaque refus nommé par create_order est reconnu, les autres erreurs ne le
     }
     assert.equal(mapServerOrderError({ code: '42501', message: 'permission denied' }), ORDER_ERRORS.FORBIDDEN);
     assert.equal(mapServerOrderError({ code: 'P0001', message: 'forbidden' }), ORDER_ERRORS.FORBIDDEN);
+    assert.equal(mapServerOrderError({ code: 'PGRST301', message: 'JWT expired' }), ORDER_ERRORS.FORBIDDEN);
+    assert.equal(mapServerOrderError({ code: 'PGRST303', message: 'JWT expired' }), ORDER_ERRORS.FORBIDDEN);
     assert.equal(mapServerOrderError({ code: '23505', message: 'duplicate key' }), null);
     assert.equal(mapServerOrderError({ message: 'Network request failed' }), null);
 });

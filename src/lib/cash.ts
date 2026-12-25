@@ -35,6 +35,17 @@ export function suggestedCashAmounts(total: number, count = 3): number[] {
 }
 
 /**
+ * The declared note, only while it is still one of the amounts on screen.
+ *
+ * The choice outlives the payment screen: going back to add a dish could leave a
+ * 10 000 F note against a 12 500 F order, with nothing selected on screen and a
+ * refusal from the server at the last tap. A stale choice falls back to exact change.
+ */
+export function currentCashChoice(total: number, paidWith: number | null | undefined): number | null {
+    return paidWith != null && suggestedCashAmounts(total).includes(paidWith) ? paidWith : null;
+}
+
+/**
  * Change the restaurant must bring back. Returns 0 when the customer pays the
  * exact amount, and null when the declared amount can't cover the order (the UI
  * treats that as "not declared" rather than showing negative change).

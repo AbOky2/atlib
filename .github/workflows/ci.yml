@@ -27,6 +27,11 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+        env:
+          # Valeurs déjà publiques (legal/privacy.html) : sans elles, le test de
+          # dérive des pages légales échoue et masque toute la suite de la CI.
+          EXPO_PUBLIC_LEGAL_PUBLISHER: ISSA OKI SOUMAINE ABDRAMANE
+          EXPO_PUBLIC_LEGAL_EMAIL: issaokiabderamane@gmail.com
       - name: Scénarios SQL (migrations rejouées sur une base jetable)
         env:
           PGPASSWORD: postgres
@@ -38,5 +43,8 @@ jobs:
           $PSQL -f tests/sql/notification_fixture.sql -f supabase/migrations/202609060001_notification_outbox.sql -f tests/sql/notification_outbox.sql
           $PSQL -f supabase/migrations/202609140001_notification_resilience.sql -f tests/sql/notification_resilience.sql
           $PSQL -f tests/sql/account_fixture.sql -f supabase/migrations/202609220001_account_deletion.sql -f tests/sql/account_deletion.sql
+          $PSQL -f tests/sql/local_fixture.sql -f supabase/migrations/202609230003_local_not_africain.sql -f tests/sql/local_not_africain.sql
+          $PSQL -f tests/sql/customer_update_setup.sql -f supabase/migrations/202609230004_customer_order_updates.sql -f tests/sql/customer_order_updates.sql
+          $PSQL -f tests/sql/review_setup.sql -f supabase/migrations/202611170001_review_autopilot.sql -f tests/sql/review_autopilot.sql
       - name: Export JavaScript (iOS + Android)
         run: npx expo export --platform ios --platform android --output-dir /tmp/export

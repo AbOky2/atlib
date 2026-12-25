@@ -38,6 +38,9 @@ export const STEP_ICON: Record<OrderStatus, LucideIcon> = {
     CANCELLED: X,
 };
 
+/** Polling runs every 30–40 s: one missed read is not worth an alarm, several are. */
+const STALE_ALERT_MS = 90_000;
+
 /** Soft expanding ring used behind the live elements. */
 function PulseRing({ size, color }: { size: number; color: string }) {
     const pulse = useRef(new Animated.Value(0)).current;
@@ -183,12 +186,24 @@ export default function TrackingScreen() {
     const showToast = useCartStore(state => state.showToast);
     const showDialog = useCartStore(state => state.showDialog);
 
-    const { data: orders, isLoading, isError, isFetching, refetch } = useUserOrders(user?.id);
+    const { data: orders, isLoading, isError, isFetching, dataUpdatedAt, refetch } = useUserOrders(user?.id);
     const { orderId } = useLocalSearchParams<{ orderId?: string }>();
 
     // If a specific order was opened (e.g. from history), show it; otherwise the
     // first active order (or the most recent).
     const activeOrder = selectTrackedOrder(orders, orderId);
+
+    // An order opened by reference (confirmation, push) may not be in the cache
+    // yet: read once more before ever answering « introuvable ».
+    const missingId = user && orders && orderId !== undefined && !activeOrder ? orderId : null;
+    const [checkedId, setCheckedId] = useState<string | null>(null);
+    useEffect(() => {
+        if (!missingId || checkedId === missingId) return;
+        let cancelled = false;
+        void refetch().finally(() => { if (!cancelled) setCheckedId(missingId); });
+        return () => { cancelled = true; };
+    }, [missingId, checkedId, refetch]);
+    const searching = isLoading || (missingId !== null && checkedId !== missingId);
 
     const neighborhood = activeOrder?.delivery_zone || '';
     // Same computation the Live Activity uses, so the two can never disagree.
@@ -289,19 +304,21 @@ export default function TrackingScreen() {
     };
 
     if (!activeOrder) {
-        const title = !user ? 'Connectez-vous' : isLoading ? 'Chargement du suivi…' : isError ? 'Suivi indisponible' : orderId !== undefined ? 'Commande introuvable' : 'Aucune commande';
-        const message = !user ? 'Connectez-vous au compte utilisé pour cette commande.' : isLoading ? 'Nous récupérons votre commande.' : isError ? 'Vérifiez votre connexion puis réessayez.' : orderId !== undefined ? 'Cette commande n’est pas disponible dans ce compte.' : 'Votre prochaine commande apparaîtra ici, avec son suivi en direct.';
+        const title = !user ? 'Connectez-vous' : searching ? 'Chargement du suivi…' : isError ? 'Suivi indisponible' : orderId !== undefined ? 'Commande introuvable' : 'Aucune commande';
+        const message = !user ? 'Connectez-vous au compte utilisé pour cette commande.' : searching ? 'Nous récupérons votre commande.' : isError ? 'Vérifiez votre connexion puis réessayez.' : orderId !== undefined ? 'Cette commande n’est pas disponible dans ce compte.' : 'Votre prochaine commande apparaîtra ici, avec son suivi en direct.';
         return (
             <View className="flex-1 bg-background">
-                <ScreenHeader title="Suivi de commande" back="close" onBack={() => router.replace('/home')} />
+                <ScreenHeader title="Suivi" back="close" onBack={() => router.replace('/home')} />
                 <View className="flex-1 items-center justify-center" style={{ paddingTop: headerOffset }}>
-                    {isLoading ? <ActivityIndicator color={COLORS.ink} className="mb-6" /> : null}
+                    {searching ? <ActivityIndicator color={COLORS.ink} className="mb-6" /> : null}
                     <EmptyState
                         icon={Package}
                         title={title}
                         message={message}
                         action={
-                            user && isError
+                            searching
+                                ? undefined
+                                : user && isError
                                 ? <OrderRefreshError busy={isFetching} retry={() => { void refetch(); }} />
                                 : <Button label={user ? 'Mes commandes' : 'Se connecter'} variant="secondary" onPress={() => router.replace(user ? '/orders' : '/login')} />
                         }
@@ -321,7 +338,7 @@ export default function TrackingScreen() {
     return (
         <View className="flex-1 bg-background">
             <ScreenHeader
-                title="Suivi de commande"
+                title="Suivi"
                 back="close"
                 onBack={() => router.replace('/home')}
                 right={
@@ -350,7 +367,7 @@ export default function TrackingScreen() {
                 }}
                 showsVerticalScrollIndicator={false}
             >
-                {isError ? <OrderRefreshError busy={isFetching} retry={() => { void refetch(); }} /> : null}
+                {isError && Date.now() - dataUpdatedAt > STALE_ALERT_MS ? <OrderRefreshError busy={isFetching} retry={() => { void refetch(); }} /> : null}
                 <StatusHero status={activeOrder.status} reason={activeOrder.cancellation_reason} />
 
                 {/* Off iOS there is no Dynamic Island to own the ETA, so the

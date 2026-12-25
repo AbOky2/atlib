@@ -174,3 +174,16 @@ SDK 56 sur Xcode 27 est résolu par le SDK lui-même. Les builds EAS restent à 
 - **En local** : `ios/` a été régénéré pour le SDK 57 (l'ancien dossier, resté au SDK 56, est dans `ios.bak-20261116`).
   Le chemin du projet contient des espaces (« dossier sans titre ») : un script d'`expo-constants` ne les gère pas
   et la build Xcode locale échoue. EAS n'est pas concerné ; pour builder en local, travailler depuis un chemin sans espace.
+
+## Mise à jour du 25 décembre 2026 — relecture du parcours de commande
+
+- **Défaut reproduit** : après « Envoyer au restaurant », l'app attendait la relecture de la liste des commandes. Si
+  cette lecture échouait, le bouton tournait puis le suivi affichait « Suivi indisponible / Impossible d'actualiser les
+  commandes » alors que la commande était enregistrée. Cela correspond au message décrit par Apple ; c'est une cause
+  plausible, non prouvée (le texte exact vu par l'examinateur n'est pas connu).
+- **Corrigé** : la commande confirmée s'affiche aussitôt depuis la réponse du serveur ; le suivi relit une fois avant de
+  dire « introuvable » et n'alerte qu'après 90 s sans données fraîches ; un billet choisi avant de modifier le panier ne
+  fait plus refuser la commande ; une session expirée renvoie à la connexion ; le bandeau de commande ne recouvre plus
+  les écrans sans barre d'onglets ; titre du suivi raccourci (il était tronqué).
+- **CI** : elle échouait à chaque push (variables légales absentes), ce qui sautait les scénarios SQL et l'export.
+- La procédure « Avant la prochaine soumission » ci-dessus reste à suivre, migration en premier.

@@ -23,6 +23,21 @@ export function reconcileOrderRow<T extends { id: string; updated_at?: string | 
     });
 }
 
+/**
+ * Put an order the server just confirmed at the head of the cached list.
+ *
+ * The confirmation IS the proof the order exists: tracking must show it at once,
+ * without depending on a second request that can fail and make a placed order
+ * look lost. A row already cached (Realtime, retry) is kept when it is newer.
+ */
+export function insertOrderRow<T extends { id: string; updated_at?: string | null }>(
+    cached: T[] | undefined, placed: T,
+): T[] {
+    if (!Array.isArray(cached)) return [placed];
+    if (cached.some((row) => row.id === placed.id)) return reconcileOrderRow(cached, placed)!;
+    return [placed, ...cached];
+}
+
 /** Run at cache commit time, after a pending fetch resolves. Preserve newer
  * complete rows received while that fetch was in flight, including inserts. */
 export function reconcileOrderList<T extends { id: string; updated_at?: string | null }>(

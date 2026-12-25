@@ -10,9 +10,10 @@ import { COLORS } from '../lib/palette';
 import { TAB_BAR_CLEARANCE } from './ui';
 import { STEP_ICON } from '../../app/(client)/tracking';
 
-// Screens with their own bottom action bar (or that are full-screen) where the
-// floating order banner would collide — keep it off there.
-const HIDE_BANNER_ON = ['tracking', 'cart', 'payment-method', 'checkout-address', 'restaurant', 'login', 'order-confirmed', 'privacy'];
+// Only the tab screens carry the capsule this banner rests on and reserve its
+// height (useBottomClearance). Anywhere else it floats over the last row or the
+// screen's own action bar.
+const SHOW_BANNER_ON = ['/home', '/explore', '/profile'];
 
 /** Height of the banner plus the 12 pt it keeps above the navigation capsule. */
 export const ACTIVE_BANNER_CLEARANCE = 80 + 12;
@@ -40,8 +41,7 @@ export function ActiveOrderBanner() {
     const activeOrder = findActiveOrder(orders);
 
     if (!activeOrder) return null;
-    // Hide on full-screen / bottom-CTA screens so it never overlaps their controls.
-    if (HIDE_BANNER_ON.some((route) => pathname?.includes(route))) return null;
+    if (!SHOW_BANNER_ON.includes(pathname)) return null;
 
     // Same words and pictogram as the tracking screen — one vocabulary.
     const meta = statusMeta(activeOrder.status);

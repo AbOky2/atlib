@@ -48,3 +48,12 @@ test('un restaurant est ouvert par défaut, fermé seulement si explicitement fa
     assert.equal(isAcceptingOrders(null), true);
     assert.equal(isAcceptingOrders(undefined), true);
 });
+
+const { currentCashChoice } = require('../.test-build/lib/cash');
+test('un billet choisi avant de modifier le panier ne fait jamais refuser la commande', () => {
+    assert.equal(currentCashChoice(5500, 10000), 10000);
+    assert.equal(currentCashChoice(12500, 10000), null, 'billet devenu insuffisant');
+    assert.equal(currentCashChoice(10000, 10000), null, 'appoint exact');
+    assert.equal(currentCashChoice(5500, 40000), null, 'montant qui n’est plus proposé');
+    assert.equal(currentCashChoice(5500, null), null);
+});

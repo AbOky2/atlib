@@ -57,3 +57,15 @@ test('une liste retardée conserve les insertions reçues entretemps', () => {
     const newOrder = { id: 'new', status: 'PENDING', updated_at: T1 };
     assert.deepEqual(reconcileOrderList([newOrder], []), [newOrder]);
 });
+
+const { insertOrderRow } = require('../.test-build/lib/reconcile');
+test('une commande confirmée est visible aussitôt, même si la relecture échoue ou arrive en retard', () => {
+    const placed = { id: 'new', status: 'PENDING', updated_at: T0 };
+    assert.deepEqual(insertOrderRow(undefined, placed), [placed], 'cache jamais chargé');
+    const older = { id: 'old', status: 'DELIVERED', updated_at: T0 };
+    const list = insertOrderRow([older], placed);
+    assert.deepEqual(list.map(o => o.id), ['new', 'old']);
+    assert.deepEqual(reconcileOrderList(list, [older]).map(o => o.id).sort(), ['new', 'old'], 'une lecture partie avant ne la retire pas');
+    const accepted = { id: 'new', status: 'ACCEPTED', updated_at: T1 };
+    assert.deepEqual(insertOrderRow([accepted], placed), [accepted], 'jamais de doublon ni de retour en arrière');
+});

@@ -37,6 +37,8 @@ const SERVER_REFUSALS: ReadonlySet<string> = new Set([
 export function mapServerOrderError(error: { code?: string | null; message?: string | null }): OrderError | null {
     const message = (error.message ?? '').trim();
     if (SERVER_REFUSALS.has(message)) return message as OrderError;
+    // PGRST301/303: the session token was refused, the order was never judged.
+    if (error.code === 'PGRST301' || error.code === 'PGRST303') return ORDER_ERRORS.FORBIDDEN;
     if (error.code === '42501' || message === 'forbidden') return ORDER_ERRORS.FORBIDDEN;
     return null;
 }
@@ -49,7 +51,7 @@ export const isMenuRefusal = (error: string): boolean =>
 export function orderErrorMessage(error: string): string {
     switch (error) {
         case ORDER_ERRORS.ACTIVE_ORDER_EXISTS:
-            return "Vous avez déjà une commande en cours. Vous pourrez en passer une nouvelle dès qu'elle sera livrée.";
+            return "Vous avez déjà une commande en cours. Vous pourrez en passer une nouvelle dès qu'elle sera livrée ou annulée.";
         case ORDER_ERRORS.RESTAURANT_CLOSED:
             return 'Ce restaurant ne prend plus de commandes pour le moment.';
         case ORDER_ERRORS.ITEM_UNAVAILABLE:

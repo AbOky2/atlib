@@ -19,7 +19,9 @@ import {
     BottomActionBar, BOTTOM_BAR_CLEARANCE, SCREEN_GUTTER } from '../../src/components/ui';
 import { DELIVERY_FEE_XAF, SERVICE_FEE_XAF, computeOrderTotal, formatXaf } from '../../src/lib/pricing';
 import { COLORS } from '../../src/lib/palette';
-import { suggestedCashAmounts, changeToGive } from '../../src/lib/cash';
+import { suggestedCashAmounts, changeToGive, currentCashChoice } from '../../src/lib/cash';
+import { insertOrderRow } from '../../src/lib/reconcile';
+import type { CustomerOrder } from '../../src/data/types';
 
 /** Icon disc + text row inside a grouped card: 44 pt disc, 16 pt gap, 20 pt padding. */
 const ROW_TEXT_INSET = 20 + 44 + 16;
@@ -54,11 +56,12 @@ export default function PaymentMethodScreen() {
     const currentRestaurantName = useCartStore(state => state.currentRestaurantName);
     const deliveryAddress = useCartStore(state => state.deliveryAddress);
     // null = exact change ("j'ai l'appoint"), a number = the note handed over.
-    const cashPaidWith = useCartStore(state => state.cashPaidWith);
+    const declaredCash = useCartStore(state => state.cashPaidWith);
     const setCashPaidWith = useCartStore(state => state.setCashPaidWith);
 
     const finalTotal = computeOrderTotal(cartTotal);
     const eta = deliveryAddress ? getEstimatedDeliveryTime(deliveryAddress.locality) : null;
+    const cashPaidWith = currentCashChoice(finalTotal, declaredCash);
     const cashOptions = suggestedCashAmounts(finalTotal);
     const change = changeToGive(finalTotal, cashPaidWith);
 
@@ -132,9 +135,25 @@ export default function PaymentMethodScreen() {
             // A response from the previous account must not clear a new cart
             // or navigate the next user to this customer's confirmation.
             if (useAuthStore.getState().user?.id !== user.id) return;
-            // Fetch the updated orders list BEFORE navigating so the UI doesn't render a stale order.
-            await queryClient.invalidateQueries({ queryKey: ['orders', user.id] });
-            if (useAuthStore.getState().user?.id !== user.id) return;
+            // The server's answer is enough to show the order: write it to the cache
+            // now and refresh in the background. Waiting for that refresh kept the
+            // button spinning, and its failure turned a placed order into an error.
+            const placed: CustomerOrder = {
+                ...createdOrder,
+                restaurants: null,
+                order_items: items.map((item, i) => ({
+                    id: `${createdOrder.id}:${i}`,
+                    order_id: createdOrder.id,
+                    dish_id: item.id,
+                    name: item.name,
+                    qty: item.quantity,
+                    price_xaf: item.price,
+                    note: item.note ?? null,
+                    created_at: createdOrder.created_at,
+                })),
+            };
+            queryClient.setQueryData<CustomerOrder[]>(['orders', user.id], (old) => insertOrderRow(old, placed));
+            void queryClient.invalidateQueries({ queryKey: ['orders', user.id] });
             // GlobalOrderSync starts the activity at PENDING, awaiting acceptance.
 
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
