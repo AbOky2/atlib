@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { canTransition, isLive, type CancellationReason, type OrderStatus } from '../lib/orderStatus';
 import { ORDER_ERRORS, mapServerOrderError } from '../lib/orderErrors';
-import { isRpcMissing, UNIQUE_VIOLATION } from './postgrest';
+import { hasServerVerdict, isRpcMissing, UNIQUE_VIOLATION } from './postgrest';
 import { reconcileOrderList } from '../lib/reconcile';
 import type { CustomerOrder, Order } from './types';
 
@@ -81,6 +81,40 @@ export interface CreateOrderInput {
     items: { dish_id: string; name: string; qty: number; price_xaf: number; note?: string; options?: string[] }[];
 }
 
+/** The lookup after a lost answer must not hold the checkout a second time. */
+const RECOVERY_TIMEOUT_MS = 8_000;
+
+const isOrderOf = (row: any, customerId: string): row is Order =>
+    !!row && typeof row.id === 'string' && !!row.id && row.customer_id === customerId;
+
+/**
+ * The RPC may have committed even though its answer never reached the phone
+ * (timeout, dropped connection, unreadable body). The idempotency key is
+ * unique per customer: an order carrying it IS this checkout, so it is
+ * returned instead of telling the customer that the order failed. Null when
+ * nothing is found or when the lookup itself fails — the caller then reports
+ * the original error, and the retry with the same key stays safe.
+ */
+async function findCommittedOrder(order: CreateOrderInput): Promise<Order | null> {
+    if (!order.client_request_id) return null;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), RECOVERY_TIMEOUT_MS);
+    try {
+        const { data, error } = await supabase
+            .from('orders')
+            .select('*')
+            .eq('customer_id', order.customer_id)
+            .eq('client_request_id', order.client_request_id)
+            .abortSignal(controller.signal)
+            .maybeSingle();
+        return !error && isOrderOf(data, order.customer_id) ? data : null;
+    } catch {
+        return null;
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
 /**
  * Atomic server validation is mandatory; never fall back to client inserts.
  * Rejects with an ORDER_ERRORS code the screen can act on.
@@ -92,6 +126,8 @@ export async function createOrder(order: CreateOrderInput): Promise<Order> {
     try {
         response = await supabase.rpc('create_order', { payload: order }).abortSignal(controller.signal);
     } catch (thrown) {
+        const committed = await findCommittedOrder(order);
+        if (committed) return committed;
         if (controller.signal.aborted) throw new Error(ORDER_ERRORS.TIMEOUT);
         throw thrown;
     } finally {
@@ -99,12 +135,19 @@ export async function createOrder(order: CreateOrderInput): Promise<Order> {
     }
     const { data, error } = response;
     if (!error) {
-        if (!data || typeof data.id !== 'string' || !data.id || data.customer_id !== order.customer_id) {
-            throw new Error(ORDER_ERRORS.INVALID_RESPONSE);
-        }
-        return data as Order;
+        if (isOrderOf(data, order.customer_id)) return data;
+        const committed = await findCommittedOrder(order);
+        if (committed) return committed;
+        throw new Error(ORDER_ERRORS.INVALID_RESPONSE);
     }
-    if (controller.signal.aborted) throw new Error(ORDER_ERRORS.TIMEOUT);
+    // No verdict from the server: the order may exist all the same. Look
+    // before showing an error for an order that was in fact placed.
+    if (controller.signal.aborted || !hasServerVerdict(error.code)) {
+        const committed = await findCommittedOrder(order);
+        if (committed) return committed;
+        if (controller.signal.aborted) throw new Error(ORDER_ERRORS.TIMEOUT);
+        throw error;
+    }
     if (error.code === UNIQUE_VIOLATION) throw new Error(ORDER_ERRORS.ACTIVE_ORDER_EXISTS);
     if (isRpcMissing(error.code)) throw new Error(ORDER_ERRORS.SCHEMA_REQUIRED);
     const refusal = mapServerOrderError(error);

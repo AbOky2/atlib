@@ -18,6 +18,16 @@ BEGIN
   END IF;
 END $$;
 
+-- Même précaution pour les comptes de revue : avant 202611170001, la table n'existe pas.
+CREATE OR REPLACE FUNCTION pg_temp.review_account_ready()
+RETURNS boolean LANGUAGE plpgsql AS $$
+DECLARE ready boolean;
+BEGIN
+  IF to_regclass('public.review_accounts') IS NULL THEN RETURN false; END IF;
+  EXECUTE 'SELECT EXISTS (SELECT 1 FROM auth.users u JOIN public.review_accounts r ON lower(u.email) = r.email)' INTO ready;
+  RETURN ready;
+END $$;
+
 SELECT section, check_name, ok, detail FROM (
   SELECT 1 AS section, check_name, ok, detail FROM (VALUES
  ('create_order validée serveur (migration intégrité)',
@@ -40,6 +50,10 @@ SELECT section, check_name, ok, detail FROM (
    EXISTS (SELECT 1 FROM pg_proc WHERE proname='expire_stale_orders' AND pronargs=2), NULL),
  ('heure d''acceptation (accepted_at)',
    EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='orders' AND column_name='accepted_at'), NULL),
+ ('commandes des comptes de revue menées jusqu''à la livraison (advance_review_orders)',
+   EXISTS (SELECT 1 FROM pg_proc WHERE proname='advance_review_orders'), NULL),
+ ('compte de revue présent dans Auth (sinon : le recréer avec la même adresse)',
+   pg_temp.review_account_ready(), NULL),
  ('anon ne lit pas les commandes',
    NOT EXISTS (SELECT 1 FROM information_schema.role_table_grants WHERE table_name='orders' AND grantee='anon' AND privilege_type='SELECT'), NULL),
  ('extension pg_net', EXISTS (SELECT 1 FROM pg_extension WHERE extname='pg_net'), NULL),

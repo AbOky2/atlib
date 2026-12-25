@@ -150,3 +150,27 @@ SDK 56 sur Xcode 27 est résolu par le SDK lui-même. Les builds EAS restent à 
   `supabase_test_users.sql` dans le SQL Editor (voir le README du dashboard).
 - iOS : build 3 en revue App Store, identifiants de démonstration renseignés pour TestFlight et la soumission.
   Android : build 1.0.0 (3) déposé sur Google Play, en revue.
+
+## Mise à jour du 17 novembre 2026 — rejet App Store 2.1(a) du 21 octobre
+
+- **Le rejet** : « Order completion », un message d'erreur après une commande, sur iPad Air 11" (M3), iPadOS 27.0.1,
+  build 1.0 (3). En base, la commande de l'examinateur a bien été créée (21 octobre, 10:27 UTC), est restée en
+  attente faute de restaurant pour l'accepter, puis a expiré (NO_RESPONSE). Le parcours complet rejoué sur un
+  simulateur iPad Air 11" en Release (connexion, commande, suivi, annulation) ne montre aucune erreur : la cause
+  la plus probable est la commande bloquée « en attente », derrière laquelle repasser commande ou supprimer le
+  compte affichent « Commande en cours ».
+- **Correctifs** : `202611170001_review_autopilot.sql` mène seules les commandes des comptes de revue jusqu'à la
+  livraison (plus besoin de laisser tourner `scripts/auto-restaurant.cjs`) ; l'app retrouve une commande
+  enregistrée dont la réponse s'est perdue (clé d'idempotence) au lieu d'afficher une erreur ; notes d'examen
+  réécrites dans `store/LISTING.md`.
+- **Avant la prochaine soumission** :
+  1. Appliquer `supabase/migrations/202611170001_review_autopilot.sql` (SQL Editor), puis `supabase/verify_remote.sql` :
+     les lignes « comptes de revue » et le job `naakul-review-autopilot` doivent être au vert.
+  2. Passer une commande avec `testadmin@test.td` : elle doit être acceptée en une minute environ, puis livrée.
+  3. Nouvelle build iOS (`eas build --platform ios --profile production`), coller les nouvelles notes d'examen,
+     soumettre ; répondre au message d'Apple dans App Store Connect.
+  4. Si l'examinateur supprime le compte de revue, le recréer avec la même adresse avant la soumission suivante :
+     l'autopilote le reconnaît par e-mail.
+- **En local** : `ios/` a été régénéré pour le SDK 57 (l'ancien dossier, resté au SDK 56, est dans `ios.bak-20261116`).
+  Le chemin du projet contient des espaces (« dossier sans titre ») : un script d'`expo-constants` ne les gère pas
+  et la build Xcode locale échoue. EAS n'est pas concerné ; pour builder en local, travailler depuis un chemin sans espace.

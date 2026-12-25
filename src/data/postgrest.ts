@@ -27,3 +27,12 @@ export const isMissingColumn = (code: string | undefined | null) =>
 
 export const isRpcMissing = (code: string | undefined | null) =>
     RPC_MISSING_CODES.has(code ?? '');
+
+/**
+ * Did the server actually judge the request? A Postgres SQLSTATE is five
+ * characters ('22023', '23505', 'P0001'), PostgREST codes start with PGRST.
+ * Anything else (empty, or the DOMException number '20' of an abort) means the
+ * answer never arrived: the request may still have been committed.
+ */
+export const hasServerVerdict = (code: string | undefined | null) =>
+    /^(PGRST\d+|[0-9A-Z]{5})$/.test(code ?? '');

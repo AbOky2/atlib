@@ -33,4 +33,9 @@ Le second lot ajoute une file durable, ses reprises et les reçus Expo dans `202
    commande en attente et confirme sa réception (sans elle, PostgREST ne modifiait aucune ligne et l'app annonçait
    un conflit). Le déclencheur et les droits par colonne bornent le reste.
 
+8. `202611170001_review_autopilot.sql` — table `review_accounts` (e-mails des comptes de revue, seed
+   `testadmin@test.td`), fonction `advance_review_orders(step_after)` et job `pg_cron` `naakul-review-autopilot` :
+   les commandes de ces comptes avancent seules jusqu'à « Livrée » (une étape toutes les 45 s, « en route » trois
+   fois plus longtemps). Aucun autre client n'est touché. Remplace `scripts/auto-restaurant.cjs` pendant les revues.
+
 `npm run test:sql` rejoue tout sur un PostgreSQL 14 jetable (initdb requis) ; la CI le fait sur un service Postgres.

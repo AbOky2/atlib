@@ -32,4 +32,6 @@ PSQL -d t -f tests/sql/local_fixture.sql -f supabase/migrations/202609230003_loc
 echo "OK  donnée : « Africain » devient « local » (idempotent)"
 PSQL -d t -f tests/sql/customer_update_setup.sql -f supabase/migrations/202609230004_customer_order_updates.sql -f tests/sql/customer_order_updates.sql >/dev/null
 echo "OK  politique client : annuler en attente, confirmer la réception, rien d'autre"
+PSQL -d t -f tests/sql/review_setup.sql -f supabase/migrations/202611170001_review_autopilot.sql -f tests/sql/review_autopilot.sql -f supabase/migrations/202611170001_review_autopilot.sql -f tests/sql/review_autopilot.sql >/dev/null
+echo "OK  comptes de revue : commandes menées jusqu'à la livraison, vrais clients intouchés (rejouable)"
 echo "Tous les scénarios SQL passent."

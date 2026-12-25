@@ -18,7 +18,7 @@ l'interface est identique sur les deux plateformes). Pour les refaire : capturer
 | URL d'assistance | https://wa.me/23566123456 |
 | URL marketing | facultative ; laisser vide |
 | URL de confidentialité | https://chad-delivery.expo.app/privacy.html (EAS Hosting ; republier avec `npm run legal:deploy` après `npm run legal:build`) |
-| Compte de revue | `testadmin@test.td` / `test1234` — catalogue de démonstration, commandes en espèces, un restaurant doit accepter pendant l'examen (dashboard) |
+| Compte de revue | `testadmin@test.td` / `test1234` — catalogue de démonstration, commandes en espèces ; ses commandes avancent seules jusqu'à la livraison (job `naakul-review-autopilot`, migration `202611170001_review_autopilot.sql`). S'il est supprimé pendant un examen, le recréer avec la même adresse avant la soumission suivante |
 | Classification | 4+ / Tout public : aucun contenu sensible, aucun achat intégré, paiement en espèces à la livraison |
 
 ## App Store (App Store Connect)
@@ -78,7 +78,9 @@ Aucune donnée n'est utilisée pour la publicité ni partagée avec des tiers à
 ```
 Compte de test : testadmin@test.td / test1234 (déjà confirmé).
 L'app est un service de livraison de repas à N'Djamena (Tchad). Le paiement se fait en espèces à la réception : aucun achat intégré, aucun paiement en ligne.
-Parcours : ouvrir un restaurant, ajouter un plat, Commander, choisir un quartier et décrire le point de livraison, Vers le paiement, Envoyer au restaurant. Le suivi affiche la progression ; une commande non acceptée sous 20 minutes est annulée automatiquement, et le client peut l'annuler lui-même tant qu'elle est en attente.
+Parcours : ouvrir un restaurant, ajouter un plat, Commander, choisir un quartier et décrire le point de livraison, Vers le paiement, Envoyer au restaurant.
+Sur ce compte de test, un restaurant de démonstration traite la commande tout seul : elle est acceptée en une minute environ, puis passe par En cuisine, Commande prête et En route. Touchez « J'ai reçu ma commande » pour la terminer (sinon elle est marquée livrée deux minutes plus tard). Une commande complète prend environ 6 minutes.
+Une seule commande à la fois : tant qu'une commande est en cours, une nouvelle commande ou la suppression du compte affichent « Commande en cours » jusqu'à sa livraison ou son annulation (« Annuler la commande », possible tant qu'elle est en attente).
 La suppression du compte est dans Profil → Confidentialité → Supprimer mon compte.
 ```
 
@@ -133,7 +135,9 @@ Naakul is a local service in N'Djamena. Questions? Support answers on WhatsApp f
 ```
 Test account: testadmin@test.td / test1234 (already confirmed).
 Naakul is a cash-on-delivery food delivery service in N'Djamena, Chad: no in-app purchases, no online payment.
-Flow: open a restaurant, add a dish, Commander, pick a neighbourhood and describe the delivery point, Vers le paiement, Envoyer au restaurant. Tracking shows progress; an order not accepted within 20 minutes is cancelled automatically, and the customer can cancel while it is pending.
+Flow: open a restaurant, add a dish, Commander, pick a neighbourhood and describe the delivery point, Vers le paiement, Envoyer au restaurant.
+On this test account a demo restaurant handles the order automatically: it is accepted within about a minute, then moves through En cuisine, Commande prête and En route. Tap "J'ai reçu ma commande" to complete it (otherwise it is marked delivered two minutes later). A full order takes about 6 minutes.
+One order at a time: while an order is in progress, placing another order or deleting the account shows "Commande en cours" (order in progress) until it is delivered or cancelled ("Annuler la commande", available while it is pending).
 Account deletion: Profil → Confidentialité → Supprimer mon compte.
 ```
 
