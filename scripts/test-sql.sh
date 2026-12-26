@@ -38,4 +38,6 @@ PSQL -d t -f supabase/migrations/202612250001_scale_and_health.sql -f tests/sql/
 echo "OK  charge, rétention et santé (rejouable)"
 PSQL -d t -f tests/sql/free_plan_setup.sql -f supabase/migrations/202612260001_free_plan_size.sql -f tests/sql/free_plan_size.sql -f supabase/migrations/202612260001_free_plan_size.sql -f tests/sql/free_plan_size.sql >/dev/null
 echo "OK  plan gratuit : réponses pg_net vidées, vieux événements jamais renvoyés (rejouable)"
+PSQL -d t -f supabase/migrations/202612260002_service_fee_only.sql -f tests/sql/service_fee_only.sql -f supabase/migrations/202612260002_service_fee_only.sql -f tests/sql/service_fee_only.sql >/dev/null
+echo "OK  frais de service seuls, ancienne app acceptée (rejouable)"
 echo "Tous les scénarios SQL passent."

@@ -45,5 +45,8 @@ Le second lot ajoute une file durable, ses reprises et les reçus Expo dans `202
     jamais nettoyées par l'autovacuum), la passe au `VACUUM` toutes les heures (job `naakul-vacuum-http-responses`)
     et classe obsolètes les notifications jamais envoyées depuis plus d'un jour. À appliquer avec le redéploiement de
     `notify-order` (sa vérification d'accès refusait la base : 401 à chaque appel). Rejouable.
+11. `202612260002_service_fee_only.sql` — plus de frais de livraison (les restaurants livrent), seulement 500 F de service.
+    **À appliquer avant de publier l'app**, sinon toutes ses commandes sont refusées (`PRICE_CHANGED`). Les versions déjà
+    installées (1 500 F de livraison) restent acceptées. Rejouable.
 
 `npm run test:sql` rejoue tout sur un PostgreSQL 14 jetable (initdb requis) ; la CI le fait sur un service Postgres.

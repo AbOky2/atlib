@@ -241,3 +241,11 @@ d'événements, 32 clients ; ces chiffres comparent deux versions, ils ne prédi
 - **Build iOS** : le profil de provisionnement App Store a expiré. Une build non interactive exige une clé API App
   Store Connect ; sinon lancer `eas build --platform ios --profile production --auto-submit` dans un terminal et se
   connecter au compte Apple. La tentative du 25 décembre a consommé le numéro de build 4.
+
+## 26 décembre 2026 — frais de service seulement
+
+- **Décision** : chaque restaurant livre lui-même ses commandes. Naakul ne facture que 500 F de service ; l'app n'affiche
+  plus aucun prix de livraison. Un reçu ancien garde ses frais d'origine.
+- **Ordre** : `202612260002_service_fee_only.sql` **avant** la publication de l'app. Le serveur recalcule le total : sans
+  la migration, toutes les commandes de la nouvelle version sont refusées. Avec elle, l'ancienne version marche encore.
+- **Seconde version** : arabe (droite à gauche) et mobile money (Moov, Airtel).

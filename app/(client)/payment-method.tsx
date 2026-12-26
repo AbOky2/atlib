@@ -17,7 +17,7 @@ import { ScreenHeader, useHeaderOffset } from '../../src/components/ScreenHeader
 import {
     Button, Card, Chip, Divider, SummaryRow, TypeText,
     BottomActionBar, BOTTOM_BAR_CLEARANCE, SCREEN_GUTTER } from '../../src/components/ui';
-import { DELIVERY_FEE_XAF, SERVICE_FEE_XAF, computeOrderTotal, formatXaf } from '../../src/lib/pricing';
+import { SERVICE_FEE_XAF, computeOrderTotal, formatXaf } from '../../src/lib/pricing';
 import { formatChadPhone } from '../../src/lib/phone';
 import { COLORS } from '../../src/lib/palette';
 import { suggestedCashAmounts, changeToGive, currentCashChoice } from '../../src/lib/cash';
@@ -96,7 +96,8 @@ export default function PaymentMethodScreen() {
                 delivery_zone: deliveryAddress.locality,
                 delivery_note: deliveryAddress.note || undefined,
                 subtotal_xaf: cartTotal,
-                delivery_fee_xaf: DELIVERY_FEE_XAF,
+                // The restaurant delivers: Naakul only charges its service fee.
+                delivery_fee_xaf: 0,
                 total_xaf: finalTotal,
                 payment_method: 'cash',
                 // null means "exact change"; the restaurant then owes nothing back.
@@ -333,7 +334,6 @@ export default function PaymentMethodScreen() {
 
                         <View className="" style={{ gap: 12 }}>
                             <SummaryRow label="Sous-total" value={formatXaf(cartTotal)} />
-                            <SummaryRow label="Frais de livraison" value={formatXaf(DELIVERY_FEE_XAF)} />
                             <SummaryRow label="Frais de service" value={formatXaf(SERVICE_FEE_XAF)} />
                         </View>
 

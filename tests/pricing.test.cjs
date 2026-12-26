@@ -2,7 +2,6 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const {
-    DELIVERY_FEE_XAF,
     SERVICE_FEE_XAF,
     computeOrderTotal,
     formatXaf,
@@ -12,8 +11,8 @@ const {
 // selon la version ICU — on normalise pour des assertions stables.
 const normalize = (s) => s.replace(/[\u202F\u00A0]/g, ' ');
 
-test('les frais sont des constantes positives', () => {
-    assert.ok(DELIVERY_FEE_XAF > 0);
+test('Naakul ne facture que ses frais de service', () => {
+    assert.equal(require('../.test-build/lib/pricing').DELIVERY_FEE_XAF, undefined);
     assert.ok(SERVICE_FEE_XAF > 0);
 });
 
@@ -22,9 +21,9 @@ test('un panier vide ne paie AUCUN frais', () => {
     assert.equal(computeOrderTotal(-100), 0);
 });
 
-test('le total = sous-total + livraison + service', () => {
-    assert.equal(computeOrderTotal(10_000), 10_000 + DELIVERY_FEE_XAF + SERVICE_FEE_XAF);
-    assert.equal(computeOrderTotal(1), 1 + DELIVERY_FEE_XAF + SERVICE_FEE_XAF);
+test('le total = sous-total + service', () => {
+    assert.equal(computeOrderTotal(10_000), 10_000 + SERVICE_FEE_XAF);
+    assert.equal(computeOrderTotal(1), 1 + SERVICE_FEE_XAF);
 });
 
 test('formatXaf groupe les milliers et suffixe F', () => {
@@ -36,4 +35,9 @@ test('formatXaf groupe les milliers et suffixe F', () => {
 test('formatXaf tolère null/undefined sans planter', () => {
     assert.equal(normalize(formatXaf(undefined)), '0 F');
     assert.equal(normalize(formatXaf(null)), '0 F');
+});
+
+test('l’app et le serveur appliquent les mêmes frais de service', () => {
+    const sql = require('node:fs').readFileSync(require('node:path').join(__dirname, '../supabase/migrations/202612260002_service_fee_only.sql'), 'utf8');
+    assert.equal(Number(/v_service_fee\s+int := (\d+)/.exec(sql)[1]), SERVICE_FEE_XAF);
 });

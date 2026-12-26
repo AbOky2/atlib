@@ -6,7 +6,6 @@ import { RemoteImage } from './RemoteImage';
 import { ClosedBadge } from './ClosedBadge';
 import { RatingBadge } from './RatingBadge';
 import { isAcceptingOrders } from '../lib/availability';
-import { DELIVERY_FEE_XAF, formatXaf } from '../lib/pricing';
 import { COLORS } from '../lib/palette';
 import { TOUCH_MIN } from './ui';
 
@@ -90,9 +89,9 @@ export function RestaurantCard({
                     <Text numberOfLines={1} className="text-bodylg font-title tracking-tight text-ink flex-1">{restaurant.name}</Text>
                     <RatingBadge rating={restaurant.rating} />
                 </View>
-                {/* What it costs, when it comes, what it is — in the order one decides. */}
+                {/* When it comes, what it is — in the order one decides. */}
                 <Text numberOfLines={1} className="text-label text-ink-muted font-body">
-                    {[`Livraison ${formatXaf(DELIVERY_FEE_XAF)}`, estimate, restaurant.genre].filter(Boolean).join(' · ')}
+                    {[estimate, restaurant.genre].filter(Boolean).join(' · ')}
                 </Text>
             </View>
         </Pressable>

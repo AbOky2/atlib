@@ -12,7 +12,7 @@ import {
     Button, Card, Divider, EmptyState, SummaryRow, TypeText, QuantityStepper,
     BottomActionBar, BOTTOM_BAR_CLEARANCE, SCREEN_GUTTER, TOUCH_MIN } from '../../src/components/ui';
 import { COLORS } from '../../src/lib/palette';
-import { DELIVERY_FEE_XAF, SERVICE_FEE_XAF, computeOrderTotal, formatXaf } from '../../src/lib/pricing';
+import { SERVICE_FEE_XAF, computeOrderTotal, formatXaf } from '../../src/lib/pricing';
 
 export default function CartScreen() {
     const insets = useSafeAreaInsets();
@@ -117,7 +117,6 @@ export default function CartScreen() {
                         <Card className="p-4">
                             <View className="" style={{ gap: 12 }}>
                                 <SummaryRow label="Sous-total" value={formatXaf(cartTotal)} />
-                                <SummaryRow label="Frais de livraison" value={formatXaf(DELIVERY_FEE_XAF)} />
                                 <SummaryRow label="Frais de service" value={formatXaf(SERVICE_FEE_XAF)} />
                             </View>
                             <Divider className="my-4" />

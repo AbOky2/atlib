@@ -1,18 +1,17 @@
 /**
  * Single source of truth for fees + price formatting.
  *
- * ⚠️ SECURITY NOTE: today the client computes the order total and sends it to the
- * DB (total_xaf / delivery_fee_xaf in createOrder). A tampered client could send
- * total_xaf = 0. For production these fees + total MUST be recomputed and enforced
- * server-side (in a create_order RPC), ignoring client-sent amounts. Keeping them
- * here at least stops the two copies (cart + payment) from diverging.
+ * Naakul charges a service fee and nothing else: each restaurant delivers its
+ * own orders, so the app neither sets nor collects a delivery fee.
+ *
+ * The server recomputes the total in create_order and refuses any other amount:
+ * change SERVICE_FEE_XAF here only together with v_service_fee in SQL.
  */
-export const DELIVERY_FEE_XAF = 1500;
 export const SERVICE_FEE_XAF = 500;
 
-/** Total the customer pays: subtotal + fees (0 when the cart is empty). */
+/** Total the customer pays: subtotal + service fee (0 when the cart is empty). */
 export const computeOrderTotal = (subtotal: number) =>
-    subtotal > 0 ? subtotal + DELIVERY_FEE_XAF + SERVICE_FEE_XAF : 0;
+    subtotal > 0 ? subtotal + SERVICE_FEE_XAF : 0;
 
 /**
  * Consistent XAF formatting used across the app: « 3 500 F ».

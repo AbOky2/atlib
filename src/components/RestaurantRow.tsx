@@ -6,7 +6,6 @@ import { ClosedBadge } from './ClosedBadge';
 import { RatingBadge } from './RatingBadge';
 import { formatRating } from '../lib/format';
 import { isAcceptingOrders } from '../lib/availability';
-import { DELIVERY_FEE_XAF, formatXaf } from '../lib/pricing';
 import { SCREEN_GUTTER } from './ui';
 
 /** 80 pt thumbnail + 16 pt above and below. */
@@ -25,7 +24,7 @@ interface RowRestaurant {
  * THE restaurant list item — home, explore and favourites all draw this one.
  *
  * Fixed height so lists can be virtualised and told exactly how tall a row is.
- * The last line gives the delivery fee, then the estimate for the customer's
+ * The last line gives the estimate for the customer's
  * address when one is known (a real number, from the locality table) — never an
  * invented per-restaurant delay.
  */
@@ -73,7 +72,7 @@ export function RestaurantRow({
                 </Text>
 
                 <Text numberOfLines={1} className="text-label text-ink-muted font-body">
-                    {[`Livraison ${formatXaf(DELIVERY_FEE_XAF)}`, estimate].filter(Boolean).join(' · ')}
+                    {estimate ?? 'Livré par le restaurant'}
                 </Text>
             </View>
             {trailing ?? <RatingBadge rating={restaurant.rating} />}

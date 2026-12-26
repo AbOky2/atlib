@@ -20,7 +20,7 @@ import { ScreenHeader, useHeaderInsetTop, useHeaderOffset, HEADER_CONTENT_HEIGHT
 import { Button, EmptyState, IconButton, TypeText, BottomActionBar, BOTTOM_BAR_CLEARANCE, SCREEN_GUTTER, TOUCH_MIN } from '../../src/components/ui';
 import { BRAND_FULL } from '../../src/lib/brand';
 import { getEstimatedDeliveryTime } from '../../src/lib/localities';
-import { DELIVERY_FEE_XAF, formatXaf } from '../../src/lib/pricing';
+import { formatXaf } from '../../src/lib/pricing';
 import { shadowFloat } from '../../src/lib/elevation';
 import { isAcceptingOrders, CLOSED_NOTICE } from '../../src/lib/availability';
 import { COLORS } from '../../src/lib/palette';
@@ -296,7 +296,7 @@ export default function RestaurantDetailsScreen() {
                         {genre ? <Text className="text-label font-body text-ink-muted flex-shrink" numberOfLines={1}>{genre}</Text> : null}
                     </View>
                     <View className="flex-row flex-wrap mt-4" style={{ gap: 8 }}>
-                        <Fact icon={Bike} label={`Livraison ${formatXaf(DELIVERY_FEE_XAF)}`} />
+                        <Fact icon={Bike} label="Livré par le restaurant" />
                         {estimate && selectedAddress
                             ? <Fact icon={Clock} label={`${estimate} · ${selectedAddress.locality}`} />
                             : <Fact icon={MapPin} label="Choisir une adresse" onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/addresses'); }} />}

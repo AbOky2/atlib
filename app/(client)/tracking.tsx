@@ -18,7 +18,7 @@ import { Button, Card, Divider, EmptyState, SummaryRow, TypeText, SCREEN_GUTTER,
 import { liveActivityRunning } from '../../src/lib/liveActivity';
 import { arrivalTimeLabel } from '../../src/lib/eta';
 import { changeToGive } from '../../src/lib/cash';
-import { DELIVERY_FEE_XAF, formatXaf } from '../../src/lib/pricing';
+import { formatXaf } from '../../src/lib/pricing';
 import { articlesLabel } from '../../src/lib/orderDisplay';
 import { formatChadPhone } from '../../src/lib/phone';
 import { COLORS } from '../../src/lib/palette';
@@ -273,7 +273,7 @@ export default function TrackingScreen() {
     const orderTotal = activeOrder ? (activeOrder.total_xaf ?? 0) : 0;
     // From the order itself, not from today's tariff: a past receipt must not change.
     const subtotal = activeOrder?.subtotal_xaf ?? items.reduce((sum, i) => sum + i.price * i.quantity, 0);
-    const deliveryFee = activeOrder?.delivery_fee_xaf ?? DELIVERY_FEE_XAF;
+    const deliveryFee = activeOrder?.delivery_fee_xaf ?? 0;
     const serviceFee = orderTotal - subtotal - deliveryFee;
 
     /** Conditional transition owned by the customer: cancel while PENDING, or confirm reception. */
@@ -501,7 +501,8 @@ export default function TrackingScreen() {
                                 {/* The fees, or the lines above never add up to the total. */}
                                 <View className="pt-4 mt-4 border-t border-hairline" style={{ gap: 12 }}>
                                     <SummaryRow label="Sous-total" value={formatXaf(subtotal)} />
-                                    <SummaryRow label="Frais de livraison" value={formatXaf(deliveryFee)} />
+                                    {/* Orders placed before the restaurants took over delivery. */}
+                                    {deliveryFee > 0 ? <SummaryRow label="Frais de livraison" value={formatXaf(deliveryFee)} /> : null}
                                     {serviceFee > 0 ? <SummaryRow label="Frais de service" value={formatXaf(serviceFee)} /> : null}
                                     <SummaryRow label="Total" value={formatXaf(orderTotal)} emphasis />
                                 </View>

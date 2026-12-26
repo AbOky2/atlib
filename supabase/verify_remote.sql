@@ -43,6 +43,8 @@ SELECT section, check_name, ok, detail FROM (
   SELECT 1 AS section, check_name, ok, detail FROM (VALUES
  ('create_order validée serveur (migration intégrité)',
    EXISTS (SELECT 1 FROM pg_proc WHERE proname='create_order' AND prosrc LIKE '%INVALID_ZONE%'), NULL),
+ ('frais de service seuls, sans livraison (202612260002, avant de publier l''app)',
+   EXISTS (SELECT 1 FROM pg_proc WHERE proname='create_order' AND prosrc LIKE '%= ''1500'' THEN 1500 ELSE 0%'), NULL),
  ('garde des transitions de statut',
    EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='orders_guard_transition_v2'), NULL),
  ('une seule commande active par client',
