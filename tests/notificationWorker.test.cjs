@@ -5,6 +5,14 @@ const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
 
+/** The real access check: only the transport and the database are simulated. */
+function realAuth() {
+ const source=fs.readFileSync(path.join(__dirname,'../supabase/functions/notify-order/auth.ts'),'utf8');
+ const sandbox={exports:{},atob};
+ vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,sandbox);
+ return sandbox.exports;
+}
+
 function worker({ claim = [], record = null, activityToken = null, tokenError = null, configured = false, rows = {}, tickets = null, apns = { outcome: 'sent' } } = {}) {
  let handler; const calls = []; const requests=[];
  const admin = {
@@ -24,6 +32,7 @@ function worker({ claim = [], record = null, activityToken = null, tokenError = 
  const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
  vm.runInNewContext(js+'\nexports.sendPush = sendPush; exports.updateLiveActivity = updateLiveActivity;', {exports,require(name){
   if(name.includes('supabase-js'))return {createClient:()=>admin};
+  if(name==='./auth.ts')return realAuth();
   return {apnsConfigured:()=>configured,pushLiveActivity:async()=>apns};
  }, Deno:{env:{get:()=> 'server-secret'},serve:fn=>handler=fn},Response,Date,console:{...console,error(){}},
  fetch:async(url,options)=>{const batch=JSON.parse(options.body);requests.push(batch);return {ok:true,json:async()=>({data:batch.map((message,i)=>tickets?tickets(message,i):{status:'ok',id:'ticket-'+i})})};}

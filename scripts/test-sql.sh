@@ -36,4 +36,6 @@ PSQL -d t -f tests/sql/review_setup.sql -f supabase/migrations/202611170001_revi
 echo "OK  comptes de revue : commandes menées jusqu'à la livraison, vrais clients intouchés (rejouable)"
 PSQL -d t -f supabase/migrations/202612250001_scale_and_health.sql -f tests/sql/scale_and_health.sql -f supabase/migrations/202612250001_scale_and_health.sql -f tests/sql/scale_and_health.sql >/dev/null
 echo "OK  charge, rétention et santé (rejouable)"
+PSQL -d t -f tests/sql/free_plan_setup.sql -f supabase/migrations/202612260001_free_plan_size.sql -f tests/sql/free_plan_size.sql -f supabase/migrations/202612260001_free_plan_size.sql -f tests/sql/free_plan_size.sql >/dev/null
+echo "OK  plan gratuit : réponses pg_net vidées, vieux événements jamais renvoyés (rejouable)"
 echo "Tous les scénarios SQL passent."

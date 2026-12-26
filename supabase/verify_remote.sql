@@ -81,7 +81,11 @@ SELECT section, check_name, ok, detail FROM (
  ('commandes actives de plus de 6 h (client bloqué : une seule commande active)',
    (SELECT count(*) = 0 FROM public.orders WHERE status NOT IN ('DELIVERED','CANCELLED') AND created_at < now() - interval '6 hours'),
    (SELECT count(*)::text FROM public.orders WHERE status NOT IN ('DELIVERED','CANCELLED') AND created_at < now() - interval '6 hours')),
- ('taille de la base', true, pg_size_pretty(pg_database_size(current_database())))
+ ('taille de la base sous 400 Mo (plan gratuit : 500 Mo)', pg_database_size(current_database()) < 400 * 1024 * 1024,
+   pg_size_pretty(pg_database_size(current_database()))),
+ ('réponses pg_net (net._http_response) sous 50 Mo (VACUUM horaire, 202612260001)',
+   coalesce(pg_total_relation_size(to_regclass('net._http_response')), 0) < 50 * 1024 * 1024,
+   pg_size_pretty(coalesce(pg_total_relation_size(to_regclass('net._http_response')), 0)))
 ) AS t(check_name, ok, detail)
   UNION ALL
   SELECT 2, 'job planifié : ' || jobname, active, coalesce(schedule || ' · ' || command, '') FROM pg_temp.scheduled_jobs()

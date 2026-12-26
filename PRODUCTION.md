@@ -220,3 +220,24 @@ d'événements, 32 clients ; ces chiffres comparent deux versions, ils ne prédi
   relue à chaque ouverture) ; le client et la cuisine lisent le même numéro de commande ; les articles sont comptés à
   l'unité ; la consigne d'un plat a sa propre ligne en cuisine ; plus de « + » sur un restaurant fermé.
 - **Bouton du panier** : « Continuer » (seul le dernier s'appelle « Commander »).
+
+## 26 décembre 2026 — base sous la limite du plan gratuit, notifications réparées
+
+- **Constat** : 1,6 Go pour 500 Mo autorisés. `net._http_response` en occupait 1,57 Go pour 3 900 lignes vivantes :
+  pg_net efface ses réponses au bout de 6 h, mais l'autovacuum n'est jamais passé sur cette table (son processus ne
+  déclare pas ses écritures aux statistiques), donc l'espace n'était jamais réutilisé. Toutes les commandes, tous
+  les comptes et tous les menus réunis pèsent moins de 1 Mo.
+- **Cause de l'accumulation** : `notify-order` répondait 401 à chaque appel de la base. Elle comparait l'en-tête à
+  `SUPABASE_SERVICE_ROLE_KEY`, qui ne vaut plus le JWT `service_role` stocké dans `app_settings` depuis le passage du
+  projet aux nouvelles clés d'API. Aucune notification push n'était envoyée, et le job de reprise renvoyait les mêmes
+  16 événements chaque minute.
+- **Corrigé** : `notify-order` accepte un JWT `service_role` de ce projet (la passerelle en vérifie la signature :
+  ne jamais la déployer avec `--no-verify-jwt`), `supabase/functions/notify-order/auth.ts` ;
+  `202612260001_free_plan_size.sql` vide la table, la passe au `VACUUM` toutes les heures et classe obsolètes les
+  événements jamais envoyés depuis plus d'un jour (sinon des clients recevraient « Commande annulée » des mois après).
+- **Ordre en production** : `202611170001_review_autopilot.sql`, `202612250001_scale_and_health.sql`,
+  `202612260001_free_plan_size.sql`, puis `supabase functions deploy notify-order`, puis `supabase/verify_remote.sql`
+  (taille de la base sous 400 Mo, réponses pg_net sous 50 Mo).
+- **Build iOS** : le profil de provisionnement App Store a expiré. Une build non interactive exige une clé API App
+  Store Connect ; sinon lancer `eas build --platform ios --profile production --auto-submit` dans un terminal et se
+  connecter au compte Apple. La tentative du 25 décembre a consommé le numéro de build 4.

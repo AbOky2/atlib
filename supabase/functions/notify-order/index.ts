@@ -20,6 +20,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { pushLiveActivity, apnsConfigured, type LiveActivityContentState } from './apns.ts';
+import { isServiceRoleCaller } from './auth.ts';
 
 const EXPO_PUSH_ENDPOINT = 'https://exp.host/--/api/v2/push/send';
 
@@ -262,8 +263,10 @@ async function checkReceipts() {
 
 Deno.serve(async (request) => {
     if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 });
-    const secret = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-    if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) {
+    if (!isServiceRoleCaller(request.headers.get('authorization'), {
+        serviceKey: Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),
+        supabaseUrl: Deno.env.get('SUPABASE_URL'),
+    })) {
         return new Response('Unauthorized', { status: 401 });
     }
     let claimed: { id: string; claim_id: string; order_id: string; event_type: string; status: string; order_updated_at: string; push_sent: boolean; activity_sent: boolean } | null = null;
