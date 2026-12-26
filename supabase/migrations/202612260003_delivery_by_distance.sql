@@ -81,12 +81,15 @@ RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS
 $$;
 REVOKE ALL ON FUNCTION public.delivery_fee_xaf(text, text) FROM PUBLIC, anon, authenticated;
 
--- Ce que l'app affiche : { "<id du restaurant>": prix } pour le quartier du client.
+-- Ce que l'app affiche : { "<id du restaurant>": prix } pour le quartier du client. Sans quartier (NULL) :
+-- le prix le plus bas de chaque restaurant, affiché « dès … ».
 CREATE OR REPLACE FUNCTION public.delivery_fees(p_zone text)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT coalesce(jsonb_object_agg(r.id, delivery_fee_xaf(r.zone, p_zone)), '{}'::jsonb)
+  SELECT coalesce(jsonb_object_agg(r.id, CASE WHEN p_zone IS NULL
+           THEN (SELECT min(delivery_fee_xaf(r.zone, z.name)) FROM delivery_zones z)
+           ELSE delivery_fee_xaf(r.zone, p_zone) END), '{}'::jsonb)
     FROM restaurants r
-   WHERE r.is_active AND EXISTS (SELECT 1 FROM delivery_zones z WHERE z.name = p_zone)
+   WHERE r.is_active AND (p_zone IS NULL OR EXISTS (SELECT 1 FROM delivery_zones z WHERE z.name = p_zone))
 $$;
 REVOKE ALL ON FUNCTION public.delivery_fees(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.delivery_fees(text) TO anon, authenticated;

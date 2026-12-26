@@ -1,7 +1,9 @@
+import { useCallback } from 'react';
 import { useQuery, type QueryClient } from '@tanstack/react-query';
 
 import { supabase } from '../lib/supabase';
 import type { MenuDish, Restaurant } from './types';
+import { formatXaf } from '../lib/pricing';
 
 /**
  * The catalogue a customer browses: restaurants and their menus.
@@ -84,13 +86,13 @@ export function useDishes(restaurantId: string) {
 /** Delivery price of each restaurant for one neighbourhood: { restaurantId: XAF }. */
 export type DeliveryFees = Record<string, number>;
 
-const fetchDeliveryFees = async (zone: string): Promise<DeliveryFees> => {
+const fetchDeliveryFees = async (zone: string | null): Promise<DeliveryFees> => {
     const { data, error } = await supabase.rpc('delivery_fees', { p_zone: zone });
     if (error) throw error;
     return (data ?? {}) as DeliveryFees;
 };
 
-/** Prices come from the server, by distance; without an address there is none to show. */
+/** The exact price, by distance: what the customer pays. None without an address. */
 export function useDeliveryFees(zone: string | undefined) {
     return useQuery({
         queryKey: ['delivery-fees', zone],
@@ -98,6 +100,23 @@ export function useDeliveryFees(zone: string | undefined) {
         enabled: !!zone,
         ...NEAR_STATIC,
     });
+}
+
+/**
+ * What the lists and the restaurant page say: « 1 000 F » for a known address,
+ * « dès 500 F » (the lowest price of that restaurant) before there is one.
+ */
+export function useDeliveryPriceLabel(zone: string | undefined) {
+    const { data } = useQuery({
+        // Its own key: null and undefined hash alike, and the lowest price must never pass for the exact one.
+        queryKey: ['delivery-fees', zone ?? 'lowest'],
+        queryFn: () => fetchDeliveryFees(zone ?? null),
+        ...NEAR_STATIC,
+    });
+    return useCallback((restaurantId: string | null | undefined): string | null => {
+        const fee = data?.[restaurantId ?? ''];
+        return fee == null ? null : `${zone ? '' : 'dès '}${formatXaf(fee)}`;
+    }, [data, zone]);
 }
 
 /**

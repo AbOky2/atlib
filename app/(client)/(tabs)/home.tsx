@@ -6,7 +6,7 @@ import * as Haptics from 'expo-haptics';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { type Restaurant } from '../../../src/data/types';
-import { prefetchRestaurant, useDeliveryFees, useRestaurants } from '../../../src/data/catalogue';
+import { prefetchRestaurant, useDeliveryPriceLabel, useRestaurants } from '../../../src/data/catalogue';
 import { useUserOrders } from '../../../src/data/orders';
 import { useCartStore } from '../../../src/store/cartStore';
 import { useAuthStore } from '../../../src/store/authStore';
@@ -49,7 +49,7 @@ export default function ClientHomeScreen() {
     // A real number from the locality table once an address is known — never a
     // per-restaurant delay invented from its id.
     const estimate = selectedAddress ? `~${getEstimatedDeliveryTime(selectedAddress.locality)} min` : null;
-    const { data: deliveryFees } = useDeliveryFees(selectedAddress?.locality);
+    const deliveryPrice = useDeliveryPriceLabel(selectedAddress?.locality);
 
     const onRefresh = useCallback(async () => {
         setRefreshing(true);
@@ -81,7 +81,7 @@ export default function ClientHomeScreen() {
                     restaurant={item}
                     width={cardWidth}
                     estimate={estimate}
-                    deliveryFee={deliveryFees?.[item.id]}
+                    deliveryPrice={deliveryPrice(item.id)}
                     favourite={isFavorite(item.id)}
                     onPressIn={() => prefetchRestaurant(queryClient, item.id)}
                     onPress={() => openRestaurant(item.id)}
@@ -93,7 +93,7 @@ export default function ClientHomeScreen() {
                 />
             </View>
         ),
-        [cardWidth, estimate, deliveryFees, isFavorite, queryClient, openRestaurant, toggleFavorite, showToast],
+        [cardWidth, estimate, deliveryPrice, isFavorite, queryClient, openRestaurant, toggleFavorite, showToast],
     );
 
     const header = (

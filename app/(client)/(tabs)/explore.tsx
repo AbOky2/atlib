@@ -6,7 +6,7 @@ import * as Haptics from 'expo-haptics';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { type Restaurant } from '../../../src/data/types';
-import { prefetchRestaurant, useDeliveryFees, useRestaurants } from '../../../src/data/catalogue';
+import { prefetchRestaurant, useDeliveryPriceLabel, useRestaurants } from '../../../src/data/catalogue';
 import { CategoryRail } from '../../../src/components/CategoryRail';
 import { RestaurantRow, RESTAURANT_ROW_HEIGHT } from '../../../src/components/RestaurantRow';
 import { RestaurantRowsSkeleton } from '../../../src/components/Skeleton';
@@ -35,7 +35,7 @@ export default function ExploreScreen() {
         return () => clearTimeout(timer);
     }, [focus]);
     const estimate = selectedAddress ? `~${getEstimatedDeliveryTime(selectedAddress.locality)} min` : null;
-    const { data: deliveryFees } = useDeliveryFees(selectedAddress?.locality);
+    const deliveryPrice = useDeliveryPriceLabel(selectedAddress?.locality);
 
     // The search covers what it can see: restaurant names and cuisines.
     const filteredRestaurants = useMemo(() => {
@@ -56,12 +56,12 @@ export default function ExploreScreen() {
             <RestaurantRow
                 restaurant={item}
                 estimate={estimate}
-                deliveryFee={deliveryFees?.[item.id]}
+                deliveryPrice={deliveryPrice(item.id)}
                 onPressIn={() => prefetchRestaurant(queryClient, item.id)}
                 onPress={() => openRestaurant(item.id)}
             />
         ),
-        [queryClient, openRestaurant, estimate, deliveryFees],
+        [queryClient, openRestaurant, estimate, deliveryPrice],
     );
 
     const count = filteredRestaurants.length;

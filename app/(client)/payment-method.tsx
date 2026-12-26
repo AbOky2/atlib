@@ -343,7 +343,7 @@ export default function PaymentMethodScreen() {
 
                         <View className="" style={{ gap: 12 }}>
                             <SummaryRow label="Sous-total" value={formatXaf(cartTotal)} />
-                            <SummaryRow label={`Livraison · ${deliveryAddress?.locality ?? ''}`} value={deliveryFee != null ? formatXaf(deliveryFee) : 'À confirmer'} />
+                            <SummaryRow label="Frais de livraison" value={deliveryFee != null ? formatXaf(deliveryFee) : 'À confirmer'} />
                             <SummaryRow label="Frais de service" value={formatXaf(SERVICE_FEE_XAF)} />
                         </View>
 

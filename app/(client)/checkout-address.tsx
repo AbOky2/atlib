@@ -1,12 +1,10 @@
 import React, { useState } from 'react';
 import { View, ScrollView, Pressable, KeyboardAvoidingView, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Bike, MapPin, Clock, Pencil, Phone } from 'lucide-react-native';
+import { MapPin, Clock, Pencil, Phone } from 'lucide-react-native';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useCartStore } from '../../src/store/cartStore';
-import { useDeliveryFees } from '../../src/data/catalogue';
-import { formatXaf } from '../../src/lib/pricing';
 import { useAuthStore } from '../../src/store/authStore';
 import { useAddressStore } from '../../src/store/addressStore';
 import { getEstimatedDeliveryTime } from '../../src/lib/localities';
@@ -38,9 +36,6 @@ export default function CheckoutAddressScreen() {
     const [phoneError, setPhoneError] = useState<string | null>(null);
 
     const eta = selectedAddress ? getEstimatedDeliveryTime(selectedAddress.locality) : null;
-
-    const restaurantId = useCartStore(state => state.currentRestaurantId);
-    const deliveryFee = useDeliveryFees(selectedAddress?.locality).data?.[restaurantId ?? ''];
 
     const handleContinue = () => {
         if (!selectedAddress) {
@@ -109,19 +104,6 @@ export default function CheckoutAddressScreen() {
                                         </View>
                                         <Pencil color={COLORS.inkFaint} size={16} strokeWidth={2} />
                                     </Pressable>
-
-                                    {deliveryFee != null ? (
-                                        <>
-                                            <Divider />
-                                            <View className="flex-row items-center px-4 py-3" style={{ gap: 12 }}>
-                                                <Bike color={COLORS.inkMuted} size={16} strokeWidth={2} />
-                                                <TypeText variant="body" tone="secondary" className="flex-1">
-                                                    Livraison
-                                                </TypeText>
-                                                <TypeText variant="body" className="font-labelbold">{formatXaf(deliveryFee)}</TypeText>
-                                            </View>
-                                        </>
-                                    ) : null}
 
                                     {eta ? (
                                         <>

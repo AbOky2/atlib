@@ -10,7 +10,7 @@ import { useCartStore } from '../../src/store/cartStore';
 import { useFavoritesStore } from '../../src/store/favoritesStore';
 import { useAddressStore } from '../../src/store/addressStore';
 import { type Dish } from '../../src/data/types';
-import { useDishes, useDeliveryFees, useRestaurant } from '../../src/data/catalogue';
+import { useDishes, useDeliveryPriceLabel, useRestaurant } from '../../src/data/catalogue';
 import { DishCustomizationModal } from '../../src/components/DishCustomizationModal';
 import { RemoteImage } from '../../src/components/RemoteImage';
 import { MenuSkeleton } from '../../src/components/Skeleton';
@@ -162,7 +162,7 @@ export default function RestaurantDetailsScreen() {
 
     const isOpen = isAcceptingOrders(restaurant);
     const estimate = selectedAddress ? `~${getEstimatedDeliveryTime(selectedAddress.locality)} min` : null;
-    const deliveryFee = useDeliveryFees(selectedAddress?.locality).data?.[id ?? ''];
+    const deliveryPrice = useDeliveryPriceLabel(selectedAddress?.locality)(id);
 
     // Tapping a dish (card or +) opens the customization modal — nothing is added
     // to the cart until the user validates from the modal.
@@ -297,7 +297,7 @@ export default function RestaurantDetailsScreen() {
                         {genre ? <Text className="text-label font-body text-ink-muted flex-shrink" numberOfLines={1}>{genre}</Text> : null}
                     </View>
                     <View className="flex-row flex-wrap mt-4" style={{ gap: 8 }}>
-                        <Fact icon={Bike} label={deliveryFee != null ? `Livraison ${formatXaf(deliveryFee)}` : 'Livré par le restaurant'} />
+                        <Fact icon={Bike} label={deliveryPrice ? `Livraison ${deliveryPrice}` : 'Livré par le restaurant'} />
                         {estimate && selectedAddress
                             ? <Fact icon={Clock} label={`${estimate} · ${selectedAddress.locality}`} />
                             : <Fact icon={MapPin} label="Choisir une adresse" onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/addresses'); }} />}

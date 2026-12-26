@@ -33,6 +33,7 @@ END $$;
 SET LOCAL ROLE anon;
 DO $$ DECLARE f jsonb := delivery_fees('Farcha'); BEGIN
  IF (f->>'10000000-0000-4000-8000-0000000000b1')::int <> 1500 OR (f->>'10000000-0000-4000-8000-0000000000b2')::int <> 1000 OR f ? '10000000-0000-4000-8000-0000000000b3' THEN RAISE EXCEPTION 'fees shown: %', f; END IF;
+ IF (delivery_fees(NULL)->>'10000000-0000-4000-8000-0000000000b1')::int <> 500 THEN RAISE EXCEPTION 'lowest price'; END IF;
  IF delivery_fees('Paris') <> '{}'::jsonb THEN RAISE EXCEPTION 'unknown zone priced'; END IF;
 END $$;
 SET LOCAL ROLE authenticated;

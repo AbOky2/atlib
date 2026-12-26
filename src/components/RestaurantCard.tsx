@@ -8,7 +8,6 @@ import { RatingBadge } from './RatingBadge';
 import { isAcceptingOrders } from '../lib/availability';
 import { COLORS } from '../lib/palette';
 import { TOUCH_MIN } from './ui';
-import { formatXaf } from '../lib/pricing';
 
 interface CardRestaurant {
     id: string;
@@ -36,7 +35,7 @@ export function RestaurantCard({
     restaurant,
     width,
     estimate,
-    deliveryFee,
+    deliveryPrice,
     favourite,
     onPress,
     onPressIn,
@@ -45,8 +44,8 @@ export function RestaurantCard({
     restaurant: CardRestaurant;
     width: number;
     estimate?: string | null;
-    /** For the customer's neighbourhood; absent until an address is chosen. */
-    deliveryFee?: number | null;
+    /** « 1 000 F », or « dès 500 F » until an address is chosen. */
+    deliveryPrice?: string | null;
     favourite: boolean;
     onPress: () => void;
     onPressIn?: () => void;
@@ -95,7 +94,7 @@ export function RestaurantCard({
                 </View>
                 {/* What it costs, when it comes, what it is — in the order one decides. */}
                 <Text numberOfLines={1} className="text-label text-ink-muted font-body">
-                    {[deliveryFee != null ? `Livraison ${formatXaf(deliveryFee)}` : null, estimate, restaurant.genre].filter(Boolean).join(' · ')}
+                    {[deliveryPrice && `Livraison ${deliveryPrice}`, estimate, restaurant.genre].filter(Boolean).join(' · ')}
                 </Text>
             </View>
         </Pressable>

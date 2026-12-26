@@ -7,7 +7,6 @@ import { RatingBadge } from './RatingBadge';
 import { formatRating } from '../lib/format';
 import { isAcceptingOrders } from '../lib/availability';
 import { SCREEN_GUTTER } from './ui';
-import { formatXaf } from '../lib/pricing';
 
 /** 80 pt thumbnail + 16 pt above and below. */
 export const RESTAURANT_ROW_HEIGHT = 112;
@@ -32,7 +31,7 @@ interface RowRestaurant {
 export function RestaurantRow({
     restaurant,
     estimate,
-    deliveryFee,
+    deliveryPrice,
     trailing,
     onPress,
     onPressIn,
@@ -40,8 +39,8 @@ export function RestaurantRow({
     restaurant: RowRestaurant;
     /** « ~20 min », computed from the selected address; null when unknown. */
     estimate?: string | null;
-    /** For the customer's neighbourhood; absent until an address is chosen. */
-    deliveryFee?: number | null;
+    /** « 1 000 F », or « dès 500 F » until an address is chosen. */
+    deliveryPrice?: string | null;
     /** Optional 44 pt control at the end of the row (favourites use it). */
     trailing?: React.ReactNode;
     onPress: () => void;
@@ -76,7 +75,7 @@ export function RestaurantRow({
                 </Text>
 
                 <Text numberOfLines={1} className="text-label text-ink-muted font-body">
-                    {[deliveryFee != null ? `Livraison ${formatXaf(deliveryFee)}` : null, estimate].filter(Boolean).join(' · ') || 'Livré par le restaurant'}
+                    {[deliveryPrice && `Livraison ${deliveryPrice}`, estimate].filter(Boolean).join(' · ') || 'Livré par le restaurant'}
                 </Text>
             </View>
             {trailing ?? <RatingBadge rating={restaurant.rating} />}

@@ -7,7 +7,7 @@ import { router } from 'expo-router';
 import { useCartStore } from '../../src/store/cartStore';
 import { RemoteImage } from '../../src/components/RemoteImage';
 import { useAddressStore } from '../../src/store/addressStore';
-import { useDeliveryFees } from '../../src/data/catalogue';
+import { useDeliveryFees, useDeliveryPriceLabel } from '../../src/data/catalogue';
 import { useAuthStore } from '../../src/store/authStore';
 import { ScreenHeader, useHeaderOffset } from '../../src/components/ScreenHeader';
 import {
@@ -30,6 +30,7 @@ export default function CartScreen() {
 
     const zone = useAddressStore(state => state.currentAddress?.locality);
     const deliveryFee = useDeliveryFees(zone).data?.[currentRestaurantId ?? ''];
+    const deliveryPrice = useDeliveryPriceLabel(zone)(currentRestaurantId);
     const finalTotal = computeOrderTotal(cartTotal, deliveryFee ?? 0);
 
     return (
@@ -121,7 +122,7 @@ export default function CartScreen() {
                         <Card className="p-4">
                             <View className="" style={{ gap: 12 }}>
                                 <SummaryRow label="Sous-total" value={formatXaf(cartTotal)} />
-                                <SummaryRow label={zone ? `Livraison · ${zone}` : 'Livraison'} value={deliveryFee != null ? formatXaf(deliveryFee) : zone ? 'À confirmer' : 'Selon l’adresse'} />
+                                <SummaryRow label="Frais de livraison" value={deliveryPrice ?? 'À confirmer'} />
                                 <SummaryRow label="Frais de service" value={formatXaf(SERVICE_FEE_XAF)} />
                             </View>
                             <Divider className="my-4" />
