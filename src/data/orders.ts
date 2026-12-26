@@ -68,6 +68,8 @@ export interface CreateOrderInput {
     delivery_lng?: number;
     subtotal_xaf: number;
     delivery_fee_xaf: number;
+    /** Tells the server this app shows the distance tariff; older ones showed 1 500 F everywhere. */
+    delivery_pricing: 'zone';
     total_xaf: number;
     payment_method: string;
     delivery_zone?: string;

@@ -1,17 +1,19 @@
 /**
  * Single source of truth for fees + price formatting.
  *
- * Naakul charges a service fee and nothing else: each restaurant delivers its
- * own orders, so the app neither sets nor collects a delivery fee.
+ * Naakul keeps the service fee; the delivery fee goes to the restaurant, which
+ * delivers its own orders. That one depends on the distance between two
+ * neighbourhoods and is read from the server (useDeliveryFees), never computed
+ * here: a tariff can change without publishing the app.
  *
  * The server recomputes the total in create_order and refuses any other amount:
  * change SERVICE_FEE_XAF here only together with v_service_fee in SQL.
  */
 export const SERVICE_FEE_XAF = 500;
 
-/** Total the customer pays: subtotal + service fee (0 when the cart is empty). */
-export const computeOrderTotal = (subtotal: number) =>
-    subtotal > 0 ? subtotal + SERVICE_FEE_XAF : 0;
+/** Total the customer pays: subtotal + delivery + service (0 when the cart is empty). */
+export const computeOrderTotal = (subtotal: number, deliveryFee: number) =>
+    subtotal > 0 ? subtotal + deliveryFee + SERVICE_FEE_XAF : 0;
 
 /**
  * Consistent XAF formatting used across the app: « 3 500 F ».

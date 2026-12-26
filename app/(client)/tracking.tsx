@@ -501,8 +501,7 @@ export default function TrackingScreen() {
                                 {/* The fees, or the lines above never add up to the total. */}
                                 <View className="pt-4 mt-4 border-t border-hairline" style={{ gap: 12 }}>
                                     <SummaryRow label="Sous-total" value={formatXaf(subtotal)} />
-                                    {/* Orders placed before the restaurants took over delivery. */}
-                                    {deliveryFee > 0 ? <SummaryRow label="Frais de livraison" value={formatXaf(deliveryFee)} /> : null}
+                                    {deliveryFee > 0 ? <SummaryRow label="Livraison" value={formatXaf(deliveryFee)} /> : null}
                                     {serviceFee > 0 ? <SummaryRow label="Frais de service" value={formatXaf(serviceFee)} /> : null}
                                     <SummaryRow label="Total" value={formatXaf(orderTotal)} emphasis />
                                 </View>

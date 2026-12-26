@@ -57,7 +57,7 @@ export function orderErrorMessage(error: string): string {
         case ORDER_ERRORS.ITEM_UNAVAILABLE:
             return "Un plat de votre panier n'est plus disponible. Nous l'avons retiré, vérifiez votre panier.";
         case ORDER_ERRORS.PRICE_CHANGED:
-            return 'Le menu a changé. Vos prix ont été mis à jour, vérifiez votre panier.';
+            return 'Un prix a changé. Votre panier a été mis à jour, vérifiez le total.';
         case ORDER_ERRORS.INVALID_ZONE:
             return 'Ce quartier n’est pas encore desservi. Choisissez une autre adresse.';
         case ORDER_ERRORS.INVALID_CHECKOUT:

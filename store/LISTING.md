@@ -44,7 +44,7 @@ CE QUE VOUS TROUVEZ DANS NAAKUL
 • Les restaurants de N'Djamena, avec leur carte, leurs prix et leurs photos.
 • Des cuisines pour trouver vite : plats locaux, grillades, pizzas, burgers.
 • Une adresse décrite comme on le fait ici : le quartier, puis un repère précis (portail, commerce, couleur du mur).
-• Un temps de livraison estimé selon votre quartier.
+• Un prix et un temps de livraison selon votre quartier, affichés avant de commander.
 • Le suivi de votre commande étape par étape : acceptée, en cuisine, prête, en route, livrée. Sur iPhone, l'heure d'arrivée s'affiche sur l'écran verrouillé et dans la Dynamic Island.
 • Des notifications à chaque étape.
 • L'annulation tant que le restaurant n'a pas accepté.

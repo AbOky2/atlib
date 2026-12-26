@@ -49,5 +49,6 @@ jobs:
           $PSQL -f supabase/migrations/202612250001_scale_and_health.sql -f tests/sql/scale_and_health.sql
           $PSQL -f tests/sql/free_plan_setup.sql -f supabase/migrations/202612260001_free_plan_size.sql -f tests/sql/free_plan_size.sql
           $PSQL -f supabase/migrations/202612260002_service_fee_only.sql -f tests/sql/service_fee_only.sql
+          $PSQL -f supabase/migrations/202612260003_delivery_by_distance.sql -f tests/sql/delivery_by_distance.sql
       - name: Export JavaScript (iOS + Android)
         run: npx expo export --platform ios --platform android --output-dir /tmp/export

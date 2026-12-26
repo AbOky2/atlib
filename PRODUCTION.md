@@ -242,10 +242,13 @@ d'événements, 32 clients ; ces chiffres comparent deux versions, ils ne prédi
   Store Connect ; sinon lancer `eas build --platform ios --profile production --auto-submit` dans un terminal et se
   connecter au compte Apple. La tentative du 25 décembre a consommé le numéro de build 4.
 
-## 26 décembre 2026 — frais de service seulement
+## 26 décembre 2026 — livraison selon la distance
 
-- **Décision** : chaque restaurant livre lui-même ses commandes. Naakul ne facture que 500 F de service ; l'app n'affiche
-  plus aucun prix de livraison. Un reçu ancien garde ses frais d'origine.
-- **Ordre** : `202612260002_service_fee_only.sql` **avant** la publication de l'app. Le serveur recalcule le total : sans
-  la migration, toutes les commandes de la nouvelle version sont refusées. Avec elle, l'ancienne version marche encore.
+- **Décision** : le restaurant livre et garde les frais de livraison ; Naakul garde 500 F de service. Tarif commun :
+  500 F sous 3 km, 1 000 F de 3 à 7 km, 1 500 F au-delà. Tous les quartiers sont livrés.
+- **Distance** : à vol d'oiseau, de quartier à quartier. Pas de GPS : aucune donnée nouvelle, aucune autorisation, et les
+  déclarations Google Play et Apple restent justes. Le GPS viendra avec la seconde version, si besoin.
+- **Un seul endroit** : l'app lit ses prix dans la base (`delivery_fees`), qui recalcule le total de chaque commande.
+  Changer un tarif ne bloque donc plus les versions installées.
+- **Ordre** : `202612260003_delivery_by_distance.sql` **avant** la publication de l'app et de l'espace restaurant.
 - **Seconde version** : arabe (droite à gauche) et mobile money (Moov, Airtel).

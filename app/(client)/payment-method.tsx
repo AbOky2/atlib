@@ -9,7 +9,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCartStore } from '../../src/store/cartStore';
 import { useAuthStore } from '../../src/store/authStore';
 import { createOrder } from '../../src/data/orders';
-import { refreshMenu } from '../../src/data/catalogue';
+import { refreshMenu, useDeliveryFees } from '../../src/data/catalogue';
 import { ORDER_ERRORS, isMenuRefusal, orderErrorMessage } from '../../src/lib/orderErrors';
 import { isTerminal } from '../../src/lib/orderStatus';
 import { getEstimatedDeliveryTime } from '../../src/lib/localities';
@@ -48,10 +48,13 @@ export default function PaymentMethodScreen() {
     const declaredCash = useCartStore(state => state.cashPaidWith);
     const setCashPaidWith = useCartStore(state => state.setCashPaidWith);
 
-    const finalTotal = computeOrderTotal(cartTotal);
+    // No price, no order: the server would refuse a total it did not compute.
+    const { data: deliveryFees, isFetching: loadingFee, refetch: refetchFee } = useDeliveryFees(deliveryAddress?.locality);
+    const deliveryFee = deliveryFees?.[items[0]?.restaurantId ?? ''];
+    const finalTotal = computeOrderTotal(cartTotal, deliveryFee ?? 0);
     const eta = deliveryAddress ? getEstimatedDeliveryTime(deliveryAddress.locality) : null;
     const cashPaidWith = currentCashChoice(finalTotal, declaredCash);
-    const cashOptions = suggestedCashAmounts(finalTotal);
+    const cashOptions = deliveryFee != null ? suggestedCashAmounts(finalTotal) : [];
     const change = changeToGive(finalTotal, cashPaidWith);
 
     /** The basket the server refused no longer matches the menu: realign, then explain. */
@@ -80,6 +83,12 @@ export default function PaymentMethodScreen() {
             return;
         }
 
+        if (deliveryFee == null) {
+            const { data } = await refetchFee();
+            if (data?.[items[0].restaurantId] == null) showToast('Prix de livraison indisponible. Vérifiez votre connexion puis réessayez.', 'error');
+            return;
+        }
+
         inFlightRef.current = true;
         setIsSubmitting(true);
         const restaurantId = items[0].restaurantId;
@@ -96,8 +105,8 @@ export default function PaymentMethodScreen() {
                 delivery_zone: deliveryAddress.locality,
                 delivery_note: deliveryAddress.note || undefined,
                 subtotal_xaf: cartTotal,
-                // The restaurant delivers: Naakul only charges its service fee.
-                delivery_fee_xaf: 0,
+                delivery_fee_xaf: deliveryFee,
+                delivery_pricing: 'zone',
                 total_xaf: finalTotal,
                 payment_method: 'cash',
                 // null means "exact change"; the restaurant then owes nothing back.
@@ -334,12 +343,13 @@ export default function PaymentMethodScreen() {
 
                         <View className="" style={{ gap: 12 }}>
                             <SummaryRow label="Sous-total" value={formatXaf(cartTotal)} />
+                            <SummaryRow label={`Livraison · ${deliveryAddress?.locality ?? ''}`} value={deliveryFee != null ? formatXaf(deliveryFee) : 'À confirmer'} />
                             <SummaryRow label="Frais de service" value={formatXaf(SERVICE_FEE_XAF)} />
                         </View>
 
                         <Divider className="my-4" />
 
-                        <SummaryRow label="Total" value={formatXaf(finalTotal)} emphasis />
+                        <SummaryRow label={deliveryFee != null ? 'Total' : 'Total hors livraison'} value={formatXaf(finalTotal)} emphasis />
                     </Card>
 
                     {/* Trust note */}
@@ -354,11 +364,11 @@ export default function PaymentMethodScreen() {
 
             <BottomActionBar>
                 <Button
-                    label="Commander"
+                    label={deliveryFee != null ? 'Commander' : 'Actualiser le prix'}
                     onPress={handleConfirmOrder}
-                    loading={isSubmitting}
-                    trailing={<Text className="text-bodylg font-title text-white tracking-tight">{formatXaf(finalTotal)}</Text>}
-                    accessibilityLabel={`Commander, envoyer au restaurant, total ${formatXaf(finalTotal)}`}
+                    loading={isSubmitting || (deliveryFee == null && loadingFee)}
+                    trailing={deliveryFee != null ? <Text className="text-bodylg font-title text-white tracking-tight">{formatXaf(finalTotal)}</Text> : undefined}
+                    accessibilityLabel={deliveryFee != null ? `Commander, envoyer au restaurant, total ${formatXaf(finalTotal)}` : 'Actualiser le prix de livraison'}
                 />
             </BottomActionBar>
         </View>

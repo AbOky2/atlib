@@ -14,7 +14,7 @@ const STORAGE_KEY = 'catalogue-cache-v1';
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 /** One write after a burst of updates, not one per query. */
 const WRITE_DELAY_MS = 1000;
-const CATALOGUE_KEYS: readonly unknown[] = ['restaurants', 'restaurant', 'dishes'];
+const CATALOGUE_KEYS: readonly unknown[] = ['restaurants', 'restaurant', 'dishes', 'delivery-fees'];
 
 export interface CatalogueStorage {
     getItem: (key: string) => string | null;

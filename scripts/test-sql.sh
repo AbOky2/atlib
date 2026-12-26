@@ -40,4 +40,6 @@ PSQL -d t -f tests/sql/free_plan_setup.sql -f supabase/migrations/202612260001_f
 echo "OK  plan gratuit : réponses pg_net vidées, vieux événements jamais renvoyés (rejouable)"
 PSQL -d t -f supabase/migrations/202612260002_service_fee_only.sql -f tests/sql/service_fee_only.sql -f supabase/migrations/202612260002_service_fee_only.sql -f tests/sql/service_fee_only.sql >/dev/null
 echo "OK  frais de service seuls, ancienne app acceptée (rejouable)"
+PSQL -d t -f supabase/migrations/202612260003_delivery_by_distance.sql -f tests/sql/delivery_by_distance.sql -f supabase/migrations/202612260003_delivery_by_distance.sql -f tests/sql/delivery_by_distance.sql >/dev/null
+echo "OK  livraison selon la distance, tarif du serveur seul accepté (rejouable)"
 echo "Tous les scénarios SQL passent."

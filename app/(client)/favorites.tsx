@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useQueryClient } from '@tanstack/react-query';
 
-import { prefetchRestaurant, useRestaurants } from '../../src/data/catalogue';
+import { prefetchRestaurant, useDeliveryFees, useRestaurants } from '../../src/data/catalogue';
 import type { Restaurant } from '../../src/data/types';
 import { useFavoritesStore } from '../../src/store/favoritesStore';
 import { useCartStore } from '../../src/store/cartStore';
@@ -26,6 +26,7 @@ export default function FavoritesScreen() {
     const showToast = useCartStore(state => state.showToast);
     const selectedAddress = useAddressStore(state => state.currentAddress);
     const estimate = selectedAddress ? `~${getEstimatedDeliveryTime(selectedAddress.locality)} min` : null;
+    const { data: deliveryFees } = useDeliveryFees(selectedAddress?.locality);
 
     const favorites = restaurants?.filter(r => favoriteIds.includes(r.id)) ?? [];
 
@@ -69,6 +70,7 @@ export default function FavoritesScreen() {
                     <RestaurantRow
                         restaurant={item}
                         estimate={estimate}
+                        deliveryFee={deliveryFees?.[item.id]}
                         onPressIn={() => prefetchRestaurant(queryClient, item.id)}
                         onPress={() => {
                             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);

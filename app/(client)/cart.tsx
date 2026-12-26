@@ -6,6 +6,8 @@ import { router } from 'expo-router';
 
 import { useCartStore } from '../../src/store/cartStore';
 import { RemoteImage } from '../../src/components/RemoteImage';
+import { useAddressStore } from '../../src/store/addressStore';
+import { useDeliveryFees } from '../../src/data/catalogue';
 import { useAuthStore } from '../../src/store/authStore';
 import { ScreenHeader, useHeaderOffset } from '../../src/components/ScreenHeader';
 import {
@@ -26,7 +28,9 @@ export default function CartScreen() {
     const currentRestaurantName = useCartStore(state => state.currentRestaurantName);
     const currentRestaurantId = useCartStore(state => state.currentRestaurantId);
 
-    const finalTotal = cartItemsCount > 0 ? computeOrderTotal(cartTotal) : 0;
+    const zone = useAddressStore(state => state.currentAddress?.locality);
+    const deliveryFee = useDeliveryFees(zone).data?.[currentRestaurantId ?? ''];
+    const finalTotal = computeOrderTotal(cartTotal, deliveryFee ?? 0);
 
     return (
         <View className="flex-1 bg-background">
@@ -117,10 +121,11 @@ export default function CartScreen() {
                         <Card className="p-4">
                             <View className="" style={{ gap: 12 }}>
                                 <SummaryRow label="Sous-total" value={formatXaf(cartTotal)} />
+                                <SummaryRow label={zone ? `Livraison · ${zone}` : 'Livraison'} value={deliveryFee != null ? formatXaf(deliveryFee) : zone ? 'À confirmer' : 'Selon l’adresse'} />
                                 <SummaryRow label="Frais de service" value={formatXaf(SERVICE_FEE_XAF)} />
                             </View>
                             <Divider className="my-4" />
-                            <SummaryRow label="Total" value={formatXaf(finalTotal)} emphasis />
+                            <SummaryRow label={deliveryFee != null ? 'Total' : 'Total hors livraison'} value={formatXaf(finalTotal)} emphasis />
                             <TypeText variant="caption" tone="tertiary" className="mt-2">Paiement en espèces à la livraison</TypeText>
                         </Card>
                     </>
@@ -135,7 +140,7 @@ export default function CartScreen() {
                         trailing={
                             <Text className="text-bodylg font-title text-white tracking-tight">{formatXaf(finalTotal)}</Text>
                         }
-                        accessibilityLabel={`Continuer, total ${formatXaf(finalTotal)}`}
+                        accessibilityLabel={`Continuer, total ${deliveryFee != null ? '' : 'hors livraison '}${formatXaf(finalTotal)}`}
                     />
                 </BottomActionBar>
             )}

@@ -81,6 +81,25 @@ export function useDishes(restaurantId: string) {
     });
 }
 
+/** Delivery price of each restaurant for one neighbourhood: { restaurantId: XAF }. */
+export type DeliveryFees = Record<string, number>;
+
+const fetchDeliveryFees = async (zone: string): Promise<DeliveryFees> => {
+    const { data, error } = await supabase.rpc('delivery_fees', { p_zone: zone });
+    if (error) throw error;
+    return (data ?? {}) as DeliveryFees;
+};
+
+/** Prices come from the server, by distance; without an address there is none to show. */
+export function useDeliveryFees(zone: string | undefined) {
+    return useQuery({
+        queryKey: ['delivery-fees', zone],
+        queryFn: () => fetchDeliveryFees(zone!),
+        enabled: !!zone,
+        ...NEAR_STATIC,
+    });
+}
+
 /**
  * Warm a restaurant and its menu so opening the screen is instant.
  *
@@ -108,6 +127,7 @@ export async function refreshMenu(queryClient: QueryClient, restaurantId: string
     await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['restaurants'] }),
         queryClient.invalidateQueries({ queryKey: ['restaurant', restaurantId] }),
+        queryClient.invalidateQueries({ queryKey: ['delivery-fees'] }),
     ]);
     return queryClient.fetchQuery({ queryKey: ['dishes', restaurantId], queryFn: () => fetchAvailableDishes(restaurantId), staleTime: 0 });
 }
