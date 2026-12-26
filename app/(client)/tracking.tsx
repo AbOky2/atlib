@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, ScrollView, Pressable, Animated, Platform, LayoutAnimation, UIManager, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Check, ChevronDown, ChevronUp, Receipt, Package, UtensilsCrossed, MapPin, LifeBuoy, Bike, ChefHat, Home, Clock, X, Smartphone, Phone, MessageSquare, Coins, type LucideIcon } from 'lucide-react-native';
+import { Check, ChevronDown, ChevronUp, ShoppingBag, Package, UtensilsCrossed, MapPin, LifeBuoy, Bike, ChefHat, Home, Clock, X, Smartphone, Phone, MessageSquare, Coins, type LucideIcon } from 'lucide-react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
@@ -14,12 +14,12 @@ import { OrderRefreshError } from '../../src/components/OrderRefreshError';
 import { reconcileOrderRow } from '../../src/lib/reconcile';
 import type { CustomerOrder } from '../../src/data/types';
 import { ScreenHeader, useHeaderOffset } from '../../src/components/ScreenHeader';
-import { Button, Card, Divider, EmptyState, TypeText, SCREEN_GUTTER, TOUCH_MIN } from '../../src/components/ui';
+import { Button, Card, Divider, EmptyState, SummaryRow, TypeText, SCREEN_GUTTER, TOUCH_MIN } from '../../src/components/ui';
 import { liveActivityRunning } from '../../src/lib/liveActivity';
 import { arrivalTimeLabel } from '../../src/lib/eta';
 import { changeToGive } from '../../src/lib/cash';
-import { formatXaf } from '../../src/lib/pricing';
-import { shadowSoft } from '../../src/lib/elevation';
+import { DELIVERY_FEE_XAF, formatXaf } from '../../src/lib/pricing';
+import { formatChadPhone } from '../../src/lib/phone';
 import { COLORS } from '../../src/lib/palette';
 import { openSupportChat, SUPPORT_ORDER_MESSAGE } from '../../src/lib/support';
 
@@ -29,7 +29,8 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
 
 /** One pictogram per step, shared with the history and the banner. */
 export const STEP_ICON: Record<OrderStatus, LucideIcon> = {
-    PENDING: Receipt,
+    // A clock, not a receipt: that glyph carries a dollar sign.
+    PENDING: Clock,
     ACCEPTED: Check,
     PREPARING: ChefHat,
     READY: Package,
@@ -67,37 +68,62 @@ function PulseRing({ size, color }: { size: number; color: string }) {
     );
 }
 
-/** Status hero: a breathing brand disc + headline. No numbers — the Live
- *  Activity / Dynamic Island owns the ETA once the restaurant confirms. */
-function StatusHero({ status, reason }: { status: string; reason: string | null | undefined }) {
+/**
+ * Status hero — the two answers a hungry customer opens this screen for: where
+ * is my order, and when does it arrive. The arrival time is always written here:
+ * it used to be left to the Dynamic Island, which a phone without one, an iPad,
+ * or a customer who refused Live Activities never sees.
+ */
+function StatusHero({ status, reason, index, arrival }: { status: string; reason: string | null | undefined; index: number; arrival: string | null }) {
     const meta = statusMeta(status);
     const cancelled = status === 'CANCELLED';
     const delivered = status === 'DELIVERED';
-    const live = !cancelled && !delivered;
-    const Icon = STEP_ICON[(status as OrderStatus)] ?? Clock;
-
-    const discColor = cancelled ? COLORS.danger : delivered ? COLORS.success : COLORS.accent;
+    const color = delivered ? COLORS.success : COLORS.accent;
 
     return (
-        <View className="items-center pt-2 pb-8">
-            <View className="items-center justify-center mb-5" style={{ width: 84, height: 84 }}>
-                {live && <PulseRing size={72} color={COLORS.accent} />}
-                <View
-                    className="items-center justify-center rounded-full"
-                    style={[{ width: 72, height: 72, backgroundColor: discColor }, shadowSoft]}
-                >
-                    <Icon color={COLORS.white} size={30} strokeWidth={2.2} />
-                </View>
-            </View>
-            <Text className="text-h1 font-display tracking-tight text-ink text-center" accessibilityRole="header">
+        <View className="pt-2 pb-6">
+            <Text className="text-h1 font-display tracking-tight text-ink" accessibilityRole="header">
                 {meta.headline}
             </Text>
-            <TypeText tone="secondary" className="text-center mt-2 px-8">
-                {cancelled ? `${cancellationMessage(reason)} Aucun montant ne vous sera demandé.` : meta.description}
+            {arrival && !cancelled && !delivered ? (
+                <TypeText variant="bodylg" className="mt-1">
+                    Arrivée estimée vers <Text className="font-labelbold">{arrival}</Text>
+                </TypeText>
+            ) : null}
+            {!cancelled ? (
+                <View className="flex-row mt-4" style={{ gap: 4 }} accessible accessibilityRole="progressbar" accessibilityLabel={`Étape ${index + 1} sur ${STATUS_FLOW.length}`}>
+                    {STATUS_FLOW.map((step, i) => (
+                        <View key={step} className="flex-1 bg-fill-strong rounded-full overflow-hidden" style={{ height: 4 }}>
+                            {i < index || delivered ? <View className="flex-1" style={{ backgroundColor: color }} /> : i === index ? <LiveSegment color={color} /> : null}
+                        </View>
+                    ))}
+                </View>
+            ) : null}
+            <TypeText tone="secondary" className="mt-3">
+                {cancelled
+                    ? `${cancellationMessage(reason)}${reason === 'NO_RESPONSE' ? '' : ' Aucun montant ne vous sera demandé.'}`
+                    : status === 'PENDING' ? `${meta.description} Sans réponse sous 20 minutes environ, elle est annulée sans frais.` : meta.description}
             </TypeText>
         </View>
     );
 }
+
+/** The step under way: its segment fills, again and again, until the next one. */
+function LiveSegment({ color }: { color: string }) {
+    const progress = useRef(new Animated.Value(0)).current;
+    useEffect(() => {
+        const loop = Animated.loop(Animated.sequence([
+            Animated.timing(progress, { toValue: 1, duration: 1400, useNativeDriver: true }),
+            Animated.timing(progress, { toValue: 0, duration: 500, delay: 300, useNativeDriver: true }),
+        ]));
+        loop.start();
+        return () => loop.stop();
+    }, [progress]);
+    return <Animated.View className="flex-1" style={{ backgroundColor: color, opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }) }} />;
+}
+
+/** Diameter of a step node. */
+const NODE = 32;
 
 /** One node of the vertical step tracker. */
 function TimelineStep({
@@ -117,44 +143,39 @@ function TimelineStep({
     return (
         <View className="flex-row" accessibilityLabel={`${meta.headline}, ${current ? 'étape en cours' : done ? 'terminée' : 'à venir'}`}>
             {/* Node + connector */}
-            <View className="items-center" style={{ width: 44 }}>
-                <View className="items-center justify-center" style={{ width: 36, height: 36 }}>
-                    {current && <PulseRing size={36} color={COLORS.accent} />}
+            <View className="items-center" style={{ width: NODE }}>
+                <View className="items-center justify-center" style={{ width: NODE, height: NODE }}>
+                    {current && <PulseRing size={NODE} color={COLORS.accent} />}
                     <View
                         className="items-center justify-center rounded-full"
                         style={{
-                            width: 36,
-                            height: 36,
+                            width: NODE,
+                            height: NODE,
                             backgroundColor: done ? COLORS.ink : current ? COLORS.accent : COLORS.surface,
                             borderWidth: done || current ? 0 : 2,
                             borderColor: COLORS.hairline,
                         }}
                     >
                         {done ? (
-                            <Check color={COLORS.white} size={16} strokeWidth={2.8} />
+                            <Check color={COLORS.white} size={14} strokeWidth={2.8} />
                         ) : (
-                            <Icon color={current ? COLORS.white : COLORS.inkFaint} size={16} strokeWidth={2.2} />
+                            <Icon color={current ? COLORS.white : COLORS.inkFaint} size={14} strokeWidth={2.2} />
                         )}
                     </View>
                 </View>
                 {!last && (
                     <View
-                        className="flex-1 rounded-full my-1"
+                        className="flex-1"
                         style={{ width: 2, backgroundColor: done ? COLORS.ink : COLORS.hairline }}
                     />
                 )}
             </View>
 
             {/* Copy */}
-            <View className={`flex-1 pl-3 ${last ? '' : 'pb-6'}`} style={{ paddingTop: 8 }}>
+            <View className={`flex-1 pl-3 ${last ? '' : 'pb-5'}`} style={{ paddingTop: 5 }}>
                 <Text className={`text-body tracking-tight ${current ? 'font-title text-ink' : done ? 'font-heading text-ink' : 'font-heading text-ink-faint'}`}>
-                    {meta.headline}
+                    {done && status === 'PENDING' ? 'Commande envoyée' : meta.headline}
                 </Text>
-                {(current || done) && (
-                    <Text className={`text-label font-body mt-1 ${current ? 'text-ink-muted' : 'text-ink-faint'}`}>
-                        {meta.description}
-                    </Text>
-                )}
             </View>
         </View>
     );
@@ -168,7 +189,7 @@ function InfoRow({ icon: Icon, label, value, muted = false }: { icon: LucideIcon
             </View>
             <View className="flex-1">
                 <TypeText variant="eyebrow" tone="tertiary">{label}</TypeText>
-                <TypeText variant={muted ? 'body' : 'h3'} tone={muted ? 'secondary' : 'primary'} className="mt-1" numberOfLines={3}>{value}</TypeText>
+                <TypeText variant={muted ? 'body' : 'bodylg'} tone={muted ? 'secondary' : 'primary'} className={`mt-1 ${muted ? '' : 'font-heading'}`} numberOfLines={3}>{value}</TypeText>
             </View>
         </View>
     );
@@ -248,6 +269,10 @@ export default function TrackingScreen() {
     );
 
     const orderTotal = activeOrder ? (activeOrder.total_xaf ?? 0) : 0;
+    // From the order itself, not from today's tariff: a past receipt must not change.
+    const subtotal = activeOrder?.subtotal_xaf ?? items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+    const deliveryFee = activeOrder?.delivery_fee_xaf ?? DELIVERY_FEE_XAF;
+    const serviceFee = orderTotal - subtotal - deliveryFee;
 
     /** Conditional transition owned by the customer: cancel while PENDING, or confirm reception. */
     const customerTransition = async (to: 'CANCELLED' | 'DELIVERED', from: 'PENDING' | 'OUT_FOR_DELIVERY', successMessage: string) => {
@@ -368,21 +393,7 @@ export default function TrackingScreen() {
                 showsVerticalScrollIndicator={false}
             >
                 {isError && Date.now() - dataUpdatedAt > STALE_ALERT_MS ? <OrderRefreshError busy={isFetching} retry={() => { void refetch(); }} /> : null}
-                <StatusHero status={activeOrder.status} reason={activeOrder.cancellation_reason} />
-
-                {/* Off iOS there is no Dynamic Island to own the ETA, so the
-                    arrival time belongs here — otherwise those users would have
-                    no time information anywhere in the product. */}
-                {live && Platform.OS !== 'ios' && index >= 1 && arrival && (
-                    <View className="flex-row items-center bg-fill rounded-card px-4 py-3 mb-6" style={{ gap: 12 }}>
-                        <View className="w-9 h-9 rounded-full bg-ink items-center justify-center">
-                            <Clock color={COLORS.white} size={16} strokeWidth={2} />
-                        </View>
-                        <Text className="flex-1 text-label font-body text-ink-muted">
-                            Arrivée estimée vers <Text className="font-labelbold text-ink">{arrival}</Text>
-                        </Text>
-                    </View>
-                )}
+                <StatusHero status={activeOrder.status} reason={activeOrder.cancellation_reason} index={index} arrival={activeOrder.accepted_at ? arrival : null} />
 
                 {/* Live Activity hint — shown ONLY when one is really running,
                     so the app never claims a lock-screen tracker it doesn't have. */}
@@ -406,8 +417,8 @@ export default function TrackingScreen() {
 
                 {/* Step tracker */}
                 {!cancelled && (
-                    <Card className="p-6 mb-6">
-                        <TypeText variant="eyebrow" tone="tertiary" className="mb-5">Progression</TypeText>
+                    <Card className="p-4 mb-4">
+                        <TypeText variant="h3" className="mb-4 font-title" accessibilityRole="header">Progression</TypeText>
                         {STATUS_FLOW.map((status, i) => (
                             <TimelineStep
                                 key={status}
@@ -425,7 +436,7 @@ export default function TrackingScreen() {
                     <Divider />
                     <InfoRow icon={MapPin} label="Livraison" value={activeOrder.delivery_address || neighborhood || 'Votre adresse'} />
                     {activeOrder.delivery_note ? <InfoRow icon={MessageSquare} label="Consigne" value={activeOrder.delivery_note} muted /> : null}
-                    {activeOrder.customer_phone ? <InfoRow icon={Phone} label="Numéro à joindre" value={activeOrder.customer_phone} muted /> : null}
+                    {activeOrder.customer_phone ? <InfoRow icon={Phone} label="Numéro à joindre" value={formatChadPhone(activeOrder.customer_phone)} muted /> : null}
                     {live ? (
                         <InfoRow
                             icon={Coins}
@@ -452,7 +463,7 @@ export default function TrackingScreen() {
                             className="w-full px-5 py-5 flex-row justify-between items-center active:bg-fill"
                         >
                             <View className="flex-row items-center" style={{ gap: 12 }}>
-                                <Receipt color={COLORS.ink} size={20} strokeWidth={2} />
+                                <ShoppingBag color={COLORS.ink} size={20} strokeWidth={2} />
                                 <Text className="font-labelbold text-body tracking-tight text-ink">
                                     Détails · {items.length} article{items.length > 1 ? 's' : ''}
                                 </Text>
@@ -485,9 +496,12 @@ export default function TrackingScreen() {
                                         </View>
                                     ))}
                                 </View>
-                                <View className="flex-row justify-between items-center pt-4 mt-4 border-t border-hairline">
-                                    <TypeText variant="label" tone="secondary" className="uppercase tracking-eyebrow">Total</TypeText>
-                                    <Text className="text-h3 font-title text-ink tracking-tight">{formatXaf(orderTotal)}</Text>
+                                {/* The fees, or the lines above never add up to the total. */}
+                                <View className="pt-4 mt-4 border-t border-hairline" style={{ gap: 12 }}>
+                                    <SummaryRow label="Sous-total" value={formatXaf(subtotal)} />
+                                    <SummaryRow label="Frais de livraison" value={formatXaf(deliveryFee)} />
+                                    {serviceFee > 0 ? <SummaryRow label="Frais de service" value={formatXaf(serviceFee)} /> : null}
+                                    <SummaryRow label="Total" value={formatXaf(orderTotal)} emphasis />
                                 </View>
                             </View>
                         )}

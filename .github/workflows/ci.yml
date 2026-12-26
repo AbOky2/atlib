@@ -46,5 +46,6 @@ jobs:
           $PSQL -f tests/sql/local_fixture.sql -f supabase/migrations/202609230003_local_not_africain.sql -f tests/sql/local_not_africain.sql
           $PSQL -f tests/sql/customer_update_setup.sql -f supabase/migrations/202609230004_customer_order_updates.sql -f tests/sql/customer_order_updates.sql
           $PSQL -f tests/sql/review_setup.sql -f supabase/migrations/202611170001_review_autopilot.sql -f tests/sql/review_autopilot.sql
+          $PSQL -f supabase/migrations/202612250001_scale_and_health.sql -f tests/sql/scale_and_health.sql
       - name: Export JavaScript (iOS + Android)
         run: npx expo export --platform ios --platform android --output-dir /tmp/export

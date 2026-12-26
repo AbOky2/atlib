@@ -7,6 +7,7 @@ import { Clock, Phone, Coins, MapPin, MessageSquare, Power, ClipboardList, Utens
 import { useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 
+import { formatChadPhone } from '../../src/lib/phone';
 import { COLORS } from '../../src/lib/palette';
 import { OrderRefreshError } from '../../src/components/OrderRefreshError';
 import { Button, EmptyState, TypeText, SCREEN_GUTTER } from '../../src/components/ui';
@@ -158,7 +159,7 @@ export default function RestaurantDashboard() {
 
     return (
         <SafeAreaView className="flex-1 bg-ink-900">
-            <View className="px-6 py-6 border-b border-hairline-dark">
+            <View className="px-4 pt-4 pb-5 border-b border-hairline-dark">
                 <View className="flex-row items-start justify-between">
                     <View className="flex-1 pr-4">
                         <Text className="font-display text-h1 text-on-dark tracking-tighter">Tableau de bord</Text>
@@ -323,7 +324,7 @@ function OrderCard({
                         Commande #{order.id.slice(0, 5).toUpperCase()}
                     </Text>
                     <View className="px-2 py-1 rounded-chip self-start mt-2" style={{ backgroundColor: meta.tint }}>
-                        <Text className="text-eyebrow font-labelbold uppercase tracking-eyebrow" style={{ color: meta.color }}>{meta.label}</Text>
+                        <Text className="text-caption font-labelbold" style={{ color: meta.color }}>{meta.label}</Text>
                     </View>
                     {order.status === 'CANCELLED' ? (
                         <TypeText variant="caption" tone="onDarkMuted" className="mt-2">{cancellationMessage(order.cancellation_reason)}</TypeText>
@@ -360,7 +361,7 @@ function OrderCard({
                             style={{ gap: 8, minHeight: 44 }}
                         >
                             <Phone color={COLORS.ink} size={16} strokeWidth={2} />
-                            <Text className="text-ink font-labelbold text-label">{order.customer_phone}</Text>
+                            <Text className="text-ink font-labelbold text-label">{formatChadPhone(order.customer_phone)}</Text>
                         </Pressable>
                     ) : null}
                 </View>
@@ -426,7 +427,7 @@ function OrderCard({
                     {canCancel ? (
                         <Button
                             label={urgent ? 'Refuser' : 'Annuler la commande'}
-                            variant="destructive"
+                            variant="quietOnDark"
                             size="control"
                             disabled={busy}
                             onPress={() => onCancel(order)}

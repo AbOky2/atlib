@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useCallback } from 'react';
-import { View, Text, FlatList, Pressable, RefreshControl, ActivityIndicator, useWindowDimensions } from 'react-native';
+import { View, Text, FlatList, Pressable, RefreshControl, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
-import { Bell, ChevronDown, MapPin, Store, WifiOff } from 'lucide-react-native';
+import { Bell, ChevronDown, MapPin, Search, Store, WifiOff } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -15,6 +15,7 @@ import { useAddressStore } from '../../../src/store/addressStore';
 import { useHeaderInsetTop, HEADER_CONTENT_HEIGHT } from '../../../src/components/ScreenHeader';
 import { CategoryRail } from '../../../src/components/CategoryRail';
 import { RestaurantCard, cardHeight } from '../../../src/components/RestaurantCard';
+import { RestaurantCardsSkeleton } from '../../../src/components/Skeleton';
 import { useBottomClearance } from '../../../src/components/ActiveOrderBanner';
 import { Button, EmptyState, SectionTitle, SCREEN_GUTTER, TOUCH_MIN } from '../../../src/components/ui';
 import { isAcceptingOrders } from '../../../src/lib/availability';
@@ -24,12 +25,9 @@ import { BRAND_CITY } from '../../../src/lib/brand';
 import { useNotifications } from '../../../src/hooks/useNotifications';
 import { COLORS } from '../../../src/lib/palette';
 
-/** « Bonjour » until 17h, « Bonsoir » after — and the meal the hour calls for. */
-function greetingFor(hour: number, firstName: string | null) {
-    const hello = hour < 17 ? 'Bonjour' : 'Bonsoir';
-    const meal = hour < 11 ? 'ce matin' : hour < 15 ? 'ce midi' : 'ce soir';
-    return { hello: firstName ? `${hello} ${firstName}` : hello, question: `Qu’est-ce qu’on mange ${meal} ?` };
-}
+/** The question of the hour, in the title of the list rather than above the food. */
+const mealQuestion = (hour: number) =>
+    `On mange quoi ${hour < 11 ? 'ce matin' : hour < 15 ? 'ce midi' : hour < 18 ? 'aujourd’hui' : 'ce soir'}\u00A0?`;
 
 export default function ClientHomeScreen() {
     const queryClient = useQueryClient();
@@ -48,8 +46,6 @@ export default function ClientHomeScreen() {
 
     const cardWidth = screenWidth - SCREEN_GUTTER * 2;
     const rowHeight = cardHeight(cardWidth);
-    const firstName = user?.user_metadata?.full_name?.split(' ')[0] ?? null;
-    const greeting = greetingFor(new Date().getHours(), firstName);
     // A real number from the locality table once an address is known — never a
     // per-restaurant delay invented from its id.
     const estimate = selectedAddress ? `~${getEstimatedDeliveryTime(selectedAddress.locality)} min` : null;
@@ -100,14 +96,21 @@ export default function ClientHomeScreen() {
 
     const header = (
         <View>
-            {/* Voice: who we talk to, and the question of the hour. */}
-            <View style={{ paddingHorizontal: SCREEN_GUTTER }} className="pt-2">
-                <Text className="text-eyebrow font-label uppercase tracking-eyebrow text-ink-faint mb-2">{greeting.hello}</Text>
-                <Text className="text-display font-display tracking-tighter text-ink" accessibilityRole="header">{greeting.question}</Text>
+            {/* Search first: it opens Explorer with the keyboard up. */}
+            <View style={{ paddingHorizontal: SCREEN_GUTTER }}>
+                <Pressable
+                    onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.navigate({ pathname: '/explore', params: { focus: String(Date.now()) } }); }}
+                    accessibilityRole="search"
+                    accessibilityLabel="Rechercher un restaurant ou une cuisine"
+                    className="flex-row items-center bg-fill rounded-full px-4 active:bg-fill-strong"
+                    style={{ height: 48, gap: 12 }}
+                >
+                    <Search color={COLORS.ink} size={20} strokeWidth={2.2} />
+                    <Text className="text-body font-label text-ink-muted">Un restaurant, une cuisine…</Text>
+                </Pressable>
             </View>
 
-            {/* Cuisines — search has its own tab; the home only asks the question. */}
-            <View className="mt-6 mb-5">
+            <View className="mt-5 mb-6">
                 <CategoryRail
                     items={FOOD_CATEGORIES}
                     activeId={activeCategory}
@@ -119,9 +122,7 @@ export default function ClientHomeScreen() {
             </View>
 
             {isLoading && (
-                <View className="items-center py-20">
-                    <ActivityIndicator size="large" color={COLORS.ink} />
-                </View>
+                <RestaurantCardsSkeleton width={cardWidth} />
             )}
 
             {!isLoading && isError && (
@@ -150,7 +151,7 @@ export default function ClientHomeScreen() {
                         ? `${totalCount} adresse${totalCount > 1 ? 's' : ''} à ${BRAND_CITY}`
                         : `${openCount} ouverte${openCount > 1 ? 's' : ''} sur ${totalCount}`}
                     title={activeCategory === ALL_CATEGORY_ID
-                        ? 'Les restaurants'
+                        ? mealQuestion(new Date().getHours())
                         : FOOD_CATEGORIES.find((c) => c.id === activeCategory)?.label ?? 'Résultats'}
                     className="mb-4"
                     style={{ paddingHorizontal: SCREEN_GUTTER }}
@@ -174,8 +175,8 @@ export default function ClientHomeScreen() {
                         className="flex-row items-center flex-1 pr-3 active:opacity-60"
                         style={{ gap: 12, minHeight: TOUCH_MIN }}
                     >
-                        <View className="w-9 h-9 rounded-full items-center justify-center bg-accent-soft">
-                            <MapPin color={COLORS.accentDark} size={18} strokeWidth={2.2} />
+                        <View className="w-9 h-9 rounded-full items-center justify-center bg-fill">
+                            <MapPin color={COLORS.ink} size={18} strokeWidth={2.2} />
                         </View>
                         <View className="flex-1">
                             <Text className="text-eyebrow font-label uppercase tracking-eyebrow text-ink-faint">
@@ -194,8 +195,8 @@ export default function ClientHomeScreen() {
                         onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/notifications'); }}
                         accessibilityRole="button"
                         accessibilityLabel={unreadCount > 0 ? `Notifications, ${unreadCount} non lue${unreadCount > 1 ? 's' : ''}` : 'Notifications'}
-                        className="items-center justify-center rounded-full bg-fill active:scale-95"
-                        style={{ width: TOUCH_MIN, height: TOUCH_MIN }}
+                        className="items-center justify-center rounded-full active:bg-fill"
+                        style={{ width: TOUCH_MIN, height: TOUCH_MIN, marginRight: -11 }}
                     >
                         <Bell color={COLORS.ink} size={22} strokeWidth={2} />
                         {unreadCount > 0 && (

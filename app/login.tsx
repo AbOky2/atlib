@@ -155,9 +155,6 @@ export default function LoginScreen() {
 
     return (
         <View className="flex-1 bg-background">
-            {/* Single calm ambient glow */}
-            <View pointerEvents="none" className="absolute rounded-full bg-accent/10" style={{ width: 480, height: 480, top: -160, right: -160 }} />
-
             <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
                 <ScrollView
                     className="flex-1"
@@ -341,7 +338,7 @@ export default function LoginScreen() {
                             />
                             {!isSignUp && (
                                 <Pressable
-                                    className="self-end mb-6 justify-center px-2"
+                                    className="self-end mb-6 justify-center"
                                     style={{ minHeight: TOUCH_MIN }}
                                     onPress={handleForgotPassword}
                                     accessibilityRole="button"

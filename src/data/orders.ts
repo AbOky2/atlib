@@ -46,9 +46,11 @@ export function useUserOrders(customerId: string | undefined) {
         enabled: !!customerId,
         structuralSharing: (old, next) => reconcileOrderList(old as CustomerOrder[] | undefined, next as CustomerOrder[]),
         // An empty cache may follow a lost checkout response or an order placed
-        // on another device. Keep discovery alive even without a known live ID.
+        // on another device. Keep discovery alive even without a known live ID —
+        // every five minutes: an idle client must cost the database next to nothing
+        // (returning to the app refetches at once).
         refetchInterval: (query) =>
-            hasLiveOrder(query.state.data as CustomerOrder[] | undefined) ? jittered(30_000, 10_000) : jittered(60_000, 15_000),
+            hasLiveOrder(query.state.data as CustomerOrder[] | undefined) ? jittered(30_000, 10_000) : jittered(300_000, 60_000),
         // Coming back to the app after minutes away must show the current step
         // at once, not after the next poll.
         refetchOnWindowFocus: 'always',

@@ -1,7 +1,7 @@
-import React, { useState, useMemo, useCallback } from 'react';
-import { View, FlatList, ActivityIndicator, type LayoutChangeEvent } from 'react-native';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { View, FlatList, type LayoutChangeEvent, type TextInput } from 'react-native';
 import { SearchX, WifiOff } from 'lucide-react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -9,13 +9,13 @@ import { type Restaurant } from '../../../src/data/types';
 import { prefetchRestaurant, useRestaurants } from '../../../src/data/catalogue';
 import { CategoryRail } from '../../../src/components/CategoryRail';
 import { RestaurantRow, RESTAURANT_ROW_HEIGHT } from '../../../src/components/RestaurantRow';
+import { RestaurantRowsSkeleton } from '../../../src/components/Skeleton';
 import { useBottomClearance } from '../../../src/components/ActiveOrderBanner';
 import { useHeaderInsetTop } from '../../../src/components/ScreenHeader';
 import { Button, EmptyState, SearchField, TypeText, SCREEN_GUTTER } from '../../../src/components/ui';
 import { useAddressStore } from '../../../src/store/addressStore';
 import { FOOD_CATEGORIES, ALL_CATEGORY_ID, matchesCategory } from '../../../src/lib/categories';
 import { getEstimatedDeliveryTime } from '../../../src/lib/localities';
-import { COLORS } from '../../../src/lib/palette';
 
 export default function ExploreScreen() {
     const insetTop = useHeaderInsetTop();
@@ -26,6 +26,14 @@ export default function ExploreScreen() {
     const [headerHeight, setHeaderHeight] = useState(0);
     const { data: restaurants, isLoading, isError, refetch } = useRestaurants();
     const selectedAddress = useAddressStore(state => state.currentAddress);
+    // Arriving from the home search bar means « I want to type ».
+    const searchRef = useRef<TextInput>(null);
+    const { focus } = useLocalSearchParams<{ focus?: string }>();
+    useEffect(() => {
+        if (!focus) return;
+        const timer = setTimeout(() => searchRef.current?.focus(), 250);
+        return () => clearTimeout(timer);
+    }, [focus]);
     const estimate = selectedAddress ? `~${getEstimatedDeliveryTime(selectedAddress.locality)} min` : null;
 
     // The search covers what it can see: restaurant names and cuisines.
@@ -68,9 +76,7 @@ export default function ExploreScreen() {
                 />
             </View>
             {isLoading ? (
-                <View className="items-center py-20">
-                    <ActivityIndicator size="large" color={COLORS.ink} />
-                </View>
+                <RestaurantRowsSkeleton />
             ) : isError ? (
                 <EmptyState
                     icon={WifiOff}
@@ -110,7 +116,7 @@ export default function ExploreScreen() {
                 style={{ paddingTop: insetTop + 8, paddingHorizontal: SCREEN_GUTTER }}
             >
                 <TypeText variant="h1" className="mb-3" accessibilityRole="header">Explorer</TypeText>
-                <SearchField value={searchQuery} onChangeText={setSearchQuery} placeholder="Un restaurant, une cuisine…" />
+                <SearchField inputRef={searchRef} value={searchQuery} onChangeText={setSearchQuery} placeholder="Un restaurant, une cuisine…" />
             </View>
 
             <FlatList

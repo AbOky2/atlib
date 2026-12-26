@@ -18,6 +18,7 @@ import {
     Button, Card, Chip, Divider, SummaryRow, TypeText,
     BottomActionBar, BOTTOM_BAR_CLEARANCE, SCREEN_GUTTER } from '../../src/components/ui';
 import { DELIVERY_FEE_XAF, SERVICE_FEE_XAF, computeOrderTotal, formatXaf } from '../../src/lib/pricing';
+import { formatChadPhone } from '../../src/lib/phone';
 import { COLORS } from '../../src/lib/palette';
 import { suggestedCashAmounts, changeToGive, currentCashChoice } from '../../src/lib/cash';
 import { insertOrderRow } from '../../src/lib/reconcile';
@@ -25,18 +26,6 @@ import type { CustomerOrder } from '../../src/data/types';
 
 /** Icon disc + text row inside a grouped card: 44 pt disc, 16 pt gap, 20 pt padding. */
 const ROW_TEXT_INSET = 20 + 44 + 16;
-
-function Radio({ selected }: { selected: boolean }) {
-    return (
-        <View
-            className={`w-6 h-6 rounded-full border-2 items-center justify-center ${
-                selected ? 'border-ink bg-ink' : 'border-hairline'
-            }`}
-        >
-            {selected && <View className="w-2 h-2 rounded-full bg-white" />}
-        </View>
-    );
-}
 
 export default function PaymentMethodScreen() {
     const insets = useSafeAreaInsets();
@@ -208,16 +197,8 @@ export default function PaymentMethodScreen() {
                 showsVerticalScrollIndicator={false}
             >
                 <View style={{ paddingHorizontal: SCREEN_GUTTER }} className="pb-8">
-                    {/* Intro */}
-                    <View className="mb-8">
-                        <TypeText variant="h1">Dernière étape</TypeText>
-                        <TypeText tone="secondary" className="mt-2">
-                            Le restaurant doit accepter votre commande avant de la préparer.
-                        </TypeText>
-                    </View>
-
                     {/* Delivery block */}
-                    <TypeText variant="eyebrow" tone="tertiary" className="mb-3">Livraison</TypeText>
+                    <TypeText variant="h3" className="mb-3 font-title" accessibilityRole="header">Livraison</TypeText>
                     <Card className="mb-8 overflow-hidden">
                         <Pressable
                             onPress={() => {
@@ -228,11 +209,11 @@ export default function PaymentMethodScreen() {
                             accessibilityLabel="Modifier l'adresse de livraison"
                             className="p-5 flex-row items-start active:bg-fill" style={{ gap: 16 }}
                         >
-                            <View className="w-11 h-11 rounded-card items-center justify-center bg-accent-soft">
-                                <MapPin color={COLORS.accentDark} size={20} strokeWidth={2} />
+                            <View className="w-11 h-11 rounded-full items-center justify-center bg-fill">
+                                <MapPin color={COLORS.ink} size={20} strokeWidth={2} />
                             </View>
                             <View className="flex-1">
-                                <TypeText variant="h3">{deliveryAddress?.locality ?? 'Adresse à confirmer'}</TypeText>
+                                <TypeText variant="bodylg" className="font-heading">{deliveryAddress?.locality ?? 'Adresse à confirmer'}</TypeText>
                                 {deliveryAddress?.description ? (
                                     <TypeText tone="secondary" className="mt-1" numberOfLines={2}>
                                         {deliveryAddress.description}
@@ -246,7 +227,7 @@ export default function PaymentMethodScreen() {
                             <View className="pb-3 flex-row items-center" style={{ gap: 8, paddingLeft: ROW_TEXT_INSET, paddingRight: 20 }}>
                                 <Phone color={COLORS.inkFaint} size={14} strokeWidth={2} />
                                 <TypeText variant="caption" tone="tertiary" className="flex-1" numberOfLines={1}>
-                                    {deliveryAddress.phone}
+                                    {formatChadPhone(deliveryAddress.phone)}
                                 </TypeText>
                             </View>
                         ) : null}
@@ -263,38 +244,36 @@ export default function PaymentMethodScreen() {
                         {eta ? (
                             <View className="flex-row items-center px-5 py-3 border-t border-hairline bg-fill" style={{ gap: 8 }}>
                                 <Clock color={COLORS.ink} size={16} strokeWidth={2} />
-                                <TypeText variant="label" tone="secondary" className="flex-1">Arrivée estimée</TypeText>
+                                <TypeText variant="label" tone="secondary" className="flex-1">Délai estimé après acceptation</TypeText>
                                 <TypeText variant="label" className="font-labelbold">~{eta} min</TypeText>
                             </View>
                         ) : null}
                     </Card>
 
                     {/* Payment */}
-                    <TypeText variant="eyebrow" tone="tertiary" className="mb-3">Paiement</TypeText>
+                    <TypeText variant="h3" className="mb-3 font-title" accessibilityRole="header">Paiement</TypeText>
                     <Card className="mb-8 overflow-hidden">
                         <View
-                            accessibilityRole="radio"
-                            accessibilityState={{ checked: true }}
+                            accessible
                             accessibilityLabel="Espèces à la livraison, seul mode de paiement"
                             className="p-5 flex-row items-center" style={{ gap: 16 }}
                         >
-                            <View className="w-11 h-11 rounded-card items-center justify-center bg-accent-soft">
-                                <Banknote color={COLORS.accentDark} size={20} strokeWidth={2} />
+                            <View className="w-11 h-11 rounded-full items-center justify-center bg-fill">
+                                <Banknote color={COLORS.ink} size={20} strokeWidth={2} />
                             </View>
                             <View className="flex-1">
-                                <TypeText variant="h3">Espèces à la livraison</TypeText>
+                                <TypeText variant="bodylg" className="font-heading">Espèces à la livraison</TypeText>
                                 <TypeText variant="caption" tone="tertiary" className="mt-1">
                                     Réglez directement à la réception.
                                 </TypeText>
                             </View>
-                            <Radio selected />
                         </View>
                     </Card>
 
                     {/* Change — the question that saves the doorstep conversation.
                         Kept prominent because it is a real local advantage, not a
                         settings detail. */}
-                    <TypeText variant="eyebrow" tone="tertiary" className="mb-3">Avec quel billet paierez-vous ?</TypeText>
+                    <TypeText variant="h3" className="mb-3 font-title" accessibilityRole="header">Avec quel billet paierez-vous ?</TypeText>
                     <Card className="mb-8 p-5">
                         <TypeText tone="secondary" className="mb-4">
                             Cela aide le restaurant à préparer votre monnaie.
@@ -331,7 +310,7 @@ export default function PaymentMethodScreen() {
                     </Card>
 
                     {/* Order summary */}
-                    <TypeText variant="eyebrow" tone="tertiary" className="mb-3">{`Récapitulatif · ${currentRestaurantName ?? 'votre commande'}`}</TypeText>
+                    <TypeText variant="h3" className="mb-3 font-title" accessibilityRole="header">{currentRestaurantName ?? 'Votre commande'}</TypeText>
                     <Card className="p-5 mb-6">
                         <View className="" style={{ gap: 12 }}>
                             {items.map(item => (
@@ -354,8 +333,8 @@ export default function PaymentMethodScreen() {
 
                         <View className="" style={{ gap: 12 }}>
                             <SummaryRow label="Sous-total" value={formatXaf(cartTotal)} />
-                            <SummaryRow label="Livraison" value={formatXaf(DELIVERY_FEE_XAF)} />
-                            <SummaryRow label="Service" value={formatXaf(SERVICE_FEE_XAF)} />
+                            <SummaryRow label="Frais de livraison" value={formatXaf(DELIVERY_FEE_XAF)} />
+                            <SummaryRow label="Frais de service" value={formatXaf(SERVICE_FEE_XAF)} />
                         </View>
 
                         <Divider className="my-4" />
@@ -367,7 +346,7 @@ export default function PaymentMethodScreen() {
                     <View className="flex-row items-start px-1" style={{ gap: 12 }}>
                         <ShieldCheck color={COLORS.inkMuted} size={16} strokeWidth={2} style={{ marginTop: 2 }} />
                         <TypeText variant="caption" tone="secondary" className="flex-1">
-                            Aucun prélèvement en ligne : vous réglez à la réception de votre commande.
+                            Rien n’est prélevé en ligne. Le restaurant doit accepter votre commande avant de la préparer ; vous réglez à la réception.
                         </TypeText>
                     </View>
                 </View>
@@ -375,11 +354,11 @@ export default function PaymentMethodScreen() {
 
             <BottomActionBar>
                 <Button
-                    label="Envoyer au restaurant"
+                    label="Commander"
                     onPress={handleConfirmOrder}
                     loading={isSubmitting}
                     trailing={<Text className="text-bodylg font-title text-white tracking-tight">{formatXaf(finalTotal)}</Text>}
-                    accessibilityLabel={`Envoyer au restaurant, total ${formatXaf(finalTotal)}`}
+                    accessibilityLabel={`Commander, envoyer au restaurant, total ${formatXaf(finalTotal)}`}
                 />
             </BottomActionBar>
         </View>

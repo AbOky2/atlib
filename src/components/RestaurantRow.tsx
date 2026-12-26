@@ -1,12 +1,11 @@
 import React from 'react';
 import { View, Text, Pressable } from 'react-native';
-import { Star, Clock, Bike } from 'lucide-react-native';
 
 import { RemoteImage } from './RemoteImage';
 import { ClosedBadge } from './ClosedBadge';
+import { RatingBadge } from './RatingBadge';
 import { isAcceptingOrders } from '../lib/availability';
 import { DELIVERY_FEE_XAF, formatXaf } from '../lib/pricing';
-import { COLORS } from '../lib/palette';
 import { SCREEN_GUTTER } from './ui';
 
 /** 80 pt thumbnail + 16 pt above and below. */
@@ -25,9 +24,9 @@ interface RowRestaurant {
  * THE restaurant list item — home, explore and favourites all draw this one.
  *
  * Fixed height so lists can be virtualised and told exactly how tall a row is.
- * The third meta slot shows the delivery estimate for the customer's address
- * when one is known (a real number, from the locality table), and otherwise
- * the delivery fee — never an invented per-restaurant delay.
+ * The last line gives the delivery fee, then the estimate for the customer's
+ * address when one is known (a real number, from the locality table) — never an
+ * invented per-restaurant delay.
  */
 export function RestaurantRow({
     restaurant,
@@ -55,7 +54,7 @@ export function RestaurantRow({
             className="flex-row items-center active:opacity-70"
             style={{ gap: 16, height: RESTAURANT_ROW_HEIGHT, paddingHorizontal: SCREEN_GUTTER }}
         >
-            <View className="w-20 h-20 rounded-card overflow-hidden bg-fill-strong" style={{ opacity: open ? 1 : 0.45 }}>
+            <View className="w-20 h-20 rounded-chip overflow-hidden bg-fill-strong" style={{ opacity: open ? 1 : 0.45 }}>
                 <RemoteImage uri={restaurant.image_url} displayWidth={80} className="w-full h-full" />
             </View>
 
@@ -71,19 +70,11 @@ export function RestaurantRow({
                     {restaurant.genre}
                 </Text>
 
-                <View className="flex-row items-center mt-2" style={{ gap: 16 }}>
-                    {restaurant.rating != null ? (
-                        <View className="flex-row items-center" style={{ gap: 4 }}>
-                            <Star fill={COLORS.ink} color={COLORS.ink} size={14} strokeWidth={2} />
-                            <Text className="text-caption font-labelbold text-ink">{restaurant.rating}</Text>
-                        </View>
-                    ) : null}
-                    <View className="flex-row items-center" style={{ gap: 4 }}>
-                        {estimate ? <Clock color={COLORS.inkFaint} size={14} strokeWidth={2} /> : <Bike color={COLORS.inkFaint} size={14} strokeWidth={2} />}
-                        <Text className="text-caption text-ink-muted font-body">{estimate ?? `Livraison ${formatXaf(DELIVERY_FEE_XAF)}`}</Text>
-                    </View>
-                </View>
+                <Text numberOfLines={1} className="text-label text-ink-muted font-body">
+                    {[`Livraison ${formatXaf(DELIVERY_FEE_XAF)}`, estimate].filter(Boolean).join(' · ')}
+                </Text>
             </View>
+            <RatingBadge rating={restaurant.rating} />
             {trailing}
         </Pressable>
     );

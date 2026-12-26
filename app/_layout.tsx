@@ -6,6 +6,8 @@ import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "../src/lib/queryClient";
+import { persistCatalogue, type CatalogueStorage } from "../src/lib/cataloguePersistence";
+import { zustandStorage } from "../src/lib/storage";
 import Toast from '../src/components/Toast';
 import { StatusBar } from "expo-status-bar";
 import { useAuthStore } from '../src/store/authStore';
@@ -16,6 +18,7 @@ import { setupReactQueryNetwork } from '../src/lib/reactQueryNetwork';
 
 SplashScreen.preventAutoHideAsync();
 setupReactQueryNetwork();
+persistCatalogue(queryClient, zustandStorage as CatalogueStorage);
 
 export default function RootLayout() {
     const initialize = useAuthStore(state => state.initialize);

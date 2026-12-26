@@ -6,10 +6,10 @@ import { COLORS } from '../lib/palette';
 
 /**
  * Branded reveal played once per cold start, right after the (white) native
- * splash hides — same warm background so the hand-off is seamless.
+ * splash hides — same background so the hand-off is seamless.
  *
- * Choreography (~1.9s): the wordmark rises and settles, the accent dot pops in
- * with a spring, the tagline breathes in below, brief hold, then the whole veil
+ * Choreography (~1.2s): the wordmark rises and settles, the accent dot and the
+ * tagline come in together, brief hold, then the whole veil
  * fades and scales away to reveal the app. Honors Reduce Motion with a simple
  * cross-fade.
  */
@@ -38,35 +38,30 @@ export function BrandSplash({ onDone }: { onDone: () => void }) {
                 dot.setValue(1);
                 tagline.setValue(1);
                 Animated.sequence([
-                    Animated.delay(900),
+                    Animated.delay(500),
                     Animated.timing(veil, { toValue: 0, duration: 350, useNativeDriver: true }),
                 ]).start(finish);
                 return;
             }
 
             Animated.sequence([
-                Animated.delay(120),
                 // Wordmark rises and settles.
                 Animated.timing(wordmark, {
                     toValue: 1,
-                    duration: 520,
+                    duration: 380,
                     easing: Easing.out(Easing.cubic),
                     useNativeDriver: true,
                 }),
-                // Accent dot pops.
-                Animated.spring(dot, { toValue: 1, useNativeDriver: true, damping: 9, stiffness: 240 }),
-                // Tagline breathes in.
-                Animated.timing(tagline, {
-                    toValue: 1,
-                    duration: 380,
-                    easing: Easing.out(Easing.quad),
-                    useNativeDriver: true,
-                }),
-                Animated.delay(520),
+                // Accent and tagline arrive together: a hungry customer should not wait on a logo.
+                Animated.parallel([
+                    Animated.timing(dot, { toValue: 1, duration: 260, easing: Easing.out(Easing.back(2)), useNativeDriver: true }),
+                    Animated.timing(tagline, { toValue: 1, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+                ]),
+                Animated.delay(140),
                 // Veil lifts.
                 Animated.parallel([
-                    Animated.timing(veil, { toValue: 0, duration: 420, easing: Easing.in(Easing.quad), useNativeDriver: true }),
-                    Animated.timing(veilScale, { toValue: 1.045, duration: 420, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+                    Animated.timing(veil, { toValue: 0, duration: 260, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+                    Animated.timing(veilScale, { toValue: 1.045, duration: 260, easing: Easing.in(Easing.quad), useNativeDriver: true }),
                 ]),
             ]).start(finish);
         };

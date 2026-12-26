@@ -33,6 +33,8 @@
     "src/lib/brand.ts",
     "src/lib/legal.ts",
     "src/lib/authLinks.ts",
-    "src/lib/orderErrors.ts"
+    "src/lib/orderErrors.ts",
+    "src/lib/cataloguePersistence.ts",
+    "src/lib/format.ts"
   ]
 }

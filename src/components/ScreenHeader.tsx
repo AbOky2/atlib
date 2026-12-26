@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, Pressable } from 'react-native';
+import { View, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackButton, TypeText, TOUCH_MIN, SCREEN_GUTTER } from './ui';
 
@@ -15,6 +15,9 @@ import { BackButton, TypeText, TOUCH_MIN, SCREEN_GUTTER } from './ui';
 // Height of the bar content below the status bar / notch. One value, so every
 // screen's scroll offset and every title baseline agree.
 export const HEADER_CONTENT_HEIGHT = 56;
+
+/** A bare 22 pt glyph in a 44 pt target: pull it back so the glyph sits on the gutter. */
+const BACK_OPTICAL_SHIFT = -11;
 
 /** Top inset used by the header, floored so small/no-notch devices still breathe. */
 export function useHeaderInsetTop() {
@@ -42,8 +45,6 @@ interface ScreenHeaderProps {
     left?: React.ReactNode;
     /** Trailing node (icon button, count, etc.). */
     right?: React.ReactNode;
-    /** Center the title (default: left-aligned next to the back button). */
-    centerTitle?: boolean;
     /** Solid white (default), or fully transparent for hero overlays. */
     variant?: 'solid' | 'transparent';
     /** Show a hairline bottom border + soft shadow. */
@@ -57,53 +58,43 @@ export function ScreenHeader({
     onBack,
     left,
     right,
-    centerTitle = false,
     variant = 'solid',
     bordered = true,
 }: ScreenHeaderProps) {
     const insetTop = useHeaderInsetTop();
 
     const leading =
-        left ?? (back ? <BackButton variant={back} onPress={() => onBack?.()} /> : null);
+        left ?? (back ? <View style={{ marginLeft: BACK_OPTICAL_SHIFT }}><BackButton variant={back} tone="plain" onPress={() => onBack?.()} /></View> : null);
+    // One rule: a pushed screen centres a compact title between two equal wings;
+    // a root screen (no way back) opens on a large left-aligned one.
+    const pushed = !!leading;
 
-    const TitleBlock = (
-        <View className={centerTitle ? 'items-center' : 'flex-1'}>
-            {subtitle ? (
-                <Text className="text-eyebrow font-label uppercase tracking-wide text-ink-faint">
-                    {subtitle}
-                </Text>
-            ) : null}
+    const titles = (
+        <>
+            {subtitle ? <Text className="text-eyebrow font-label uppercase tracking-wide text-ink-faint">{subtitle}</Text> : null}
             {title ? (
-                <Text
-                    numberOfLines={1}
-                    className="text-h2 font-title tracking-tight text-ink"
-                >
+                <Text numberOfLines={1} accessibilityRole="header" className={pushed ? 'text-h3 font-title tracking-tight text-ink' : 'text-h1 font-display tracking-tight text-ink'}>
                     {title}
                 </Text>
             ) : null}
-        </View>
+        </>
     );
 
     const content = (
         <View
-            style={{ paddingTop: insetTop, height: insetTop + HEADER_CONTENT_HEIGHT, paddingHorizontal: SCREEN_GUTTER }}
-            className="flex-row items-center justify-between"
+            style={{ paddingTop: insetTop, height: insetTop + HEADER_CONTENT_HEIGHT, paddingHorizontal: SCREEN_GUTTER, gap: 8 }}
+            className="flex-row items-center"
         >
-            {centerTitle ? (
+            {pushed ? (
                 <>
-                    {/* Both wings reserve one touch target; a wider `right` (two icons)
-                        simply pushes the title's centring zone, never the title itself. */}
-                    <View style={{ minWidth: TOUCH_MIN }} className="items-start">{leading}</View>
-                    <View className="flex-1 items-center px-2">{TitleBlock}</View>
-                    <View style={{ minWidth: TOUCH_MIN }} className="items-end">{right}</View>
+                    <View style={{ flex: 1, minWidth: TOUCH_MIN }} className="items-start">{leading}</View>
+                    <View style={{ flexShrink: 1 }} className="items-center">{titles}</View>
+                    <View style={{ flex: 1, minWidth: TOUCH_MIN }} className="items-end">{right}</View>
                 </>
             ) : (
                 <>
-                    <View className="flex-row items-center flex-1" style={{ gap: 12 }}>
-                        {leading}
-                        {TitleBlock}
-                    </View>
-                    {right ? <View className="ml-3">{right}</View> : null}
+                    <View className="flex-1">{titles}</View>
+                    {right}
                 </>
             )}
         </View>

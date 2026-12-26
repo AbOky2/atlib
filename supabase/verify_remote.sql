@@ -28,6 +28,17 @@ BEGIN
   RETURN ready;
 END $$;
 
+-- Santé mesurée : avant 202612250001, la fonction n'existe pas.
+CREATE OR REPLACE FUNCTION pg_temp.health()
+RETURNS TABLE(check_name text, ok boolean, detail text) LANGUAGE plpgsql AS $$
+BEGIN
+  IF to_regprocedure('public.system_health()') IS NULL THEN
+    RETURN QUERY SELECT 'santé : appliquer 202612250001_scale_and_health.sql'::text, false, NULL::text;
+  ELSE
+    RETURN QUERY EXECUTE 'SELECT ''santé : '' || check_name, ok, value::text || '' — '' || detail FROM public.system_health()';
+  END IF;
+END $$;
+
 SELECT section, check_name, ok, detail FROM (
   SELECT 1 AS section, check_name, ok, detail FROM (VALUES
  ('create_order validée serveur (migration intégrité)',
@@ -52,6 +63,8 @@ SELECT section, check_name, ok, detail FROM (
    EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='orders' AND column_name='accepted_at'), NULL),
  ('commandes des comptes de revue menées jusqu''à la livraison (advance_review_orders)',
    EXISTS (SELECT 1 FROM pg_proc WHERE proname='advance_review_orders'), NULL),
+ ('une écriture de commande n''envoie que sa notification (migration charge)',
+   EXISTS (SELECT 1 FROM pg_proc WHERE proname='notify_order_change' AND prosrc LIKE '%v_event%'), NULL),
  ('compte de revue présent dans Auth (sinon : le recréer avec la même adresse)',
    pg_temp.review_account_ready(), NULL),
  ('anon ne lit pas les commandes',
@@ -72,6 +85,8 @@ SELECT section, check_name, ok, detail FROM (
 ) AS t(check_name, ok, detail)
   UNION ALL
   SELECT 2, 'job planifié : ' || jobname, active, coalesce(schedule || ' · ' || command, '') FROM pg_temp.scheduled_jobs()
+  UNION ALL
+  SELECT 2, h.check_name, h.ok, h.detail FROM pg_temp.health() h
   UNION ALL
   SELECT 3, 'policy ' || tablename || '.' || policyname, true, permissive || ' ' || cmd || ' — ' || coalesce(left(qual, 90), '(with check)')
   FROM pg_policies WHERE tablename IN ('orders','order_items')

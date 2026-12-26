@@ -79,7 +79,7 @@ export default function GlobalDialog() {
             {/* Sheet */}
             <View className="flex-1 justify-end" pointerEvents="box-none">
                 <Animated.View accessibilityViewIsModal
-                    className="bg-surface rounded-t-sheet px-6 pt-3"
+                    className="bg-surface rounded-t-sheet px-4 pt-3"
                     style={[
                         shadowSheet,
                         { shadowOffset: { width: 0, height: -12 }, maxHeight: '90%', paddingBottom: Math.max(insets.bottom, 20), transform: [{ translateY: sheetY }] },

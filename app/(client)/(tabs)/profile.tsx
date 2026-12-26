@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, Pressable, Share } from 'react-native';
-import { Bell, Heart, HelpCircle, Gift, ChevronRight, Package, Store, ShieldCheck, Trash2, type LucideIcon } from 'lucide-react-native';
+import { Bell, Heart, HelpCircle, ChevronRight, MapPin, Package, Share2, Store, ShieldCheck, Trash2, type LucideIcon } from 'lucide-react-native';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -126,8 +126,8 @@ export default function ProfileScreen() {
                         }}
                         accessibilityRole="button"
                         accessibilityLabel="Notifications"
-                        className="items-center justify-center bg-fill rounded-full active:scale-95"
-                        style={{ width: TOUCH_MIN, height: TOUCH_MIN }}
+                        className="items-center justify-center rounded-full active:bg-fill"
+                        style={{ width: TOUCH_MIN, height: TOUCH_MIN, marginRight: -11 }}
                     >
                         <Bell color={COLORS.ink} size={22} strokeWidth={2} />
                     </Pressable>
@@ -140,59 +140,39 @@ export default function ProfileScreen() {
                 showsVerticalScrollIndicator={false}
             >
                 {/* Identity */}
-                <View className="flex-row items-center mb-10" style={{ gap: 16 }}>
-                    <View className="w-14 h-14 rounded-full bg-ink items-center justify-center">
-                        <Text className="text-h2 font-title text-white">{initial}</Text>
-                    </View>
+                <View className="flex-row items-center mb-6" style={{ gap: 16 }}>
                     <View className="flex-1">
-                        <Text className="text-h1 font-display tracking-tight text-ink" numberOfLines={1}>{displayName}</Text>
-                        {phone ? <TypeText variant="caption" tone="secondary" className="mt-1">{formatChadPhone(phone)} · Numéro vérifié</TypeText> : null}
-                        {user?.email ? <TypeText variant="caption" tone="tertiary" className="mt-1" numberOfLines={1}>{user.email}</TypeText> : null}
+                        <Text className="text-h2 font-title tracking-tight text-ink" numberOfLines={1}>{displayName}</Text>
+                        {phone ? <TypeText variant="label" tone="secondary" className="mt-1">{formatChadPhone(phone)} · Numéro vérifié</TypeText> : null}
+                        {user?.email ? <TypeText variant="label" tone="tertiary" className="mt-1" numberOfLines={1}>{user.email}</TypeText> : null}
+                    </View>
+                    <View className="w-14 h-14 rounded-full bg-fill-strong items-center justify-center">
+                        <Text className="text-h2 font-title text-ink">{initial}</Text>
                     </View>
                 </View>
 
-                {/* Real numbers only */}
-                <View className="flex-row mb-10" style={{ gap: 16 }}>
-                    <StatTile label="Commandes" value={orderCount} />
-                    <StatTile label="Favoris" value={favoritesCount} />
-                </View>
-
-                {/* Share — a real share sheet, no invented referral reward */}
-                <View className="mb-10 relative bg-accent p-6 rounded-panel overflow-hidden">
-                    <View className="relative z-10">
-                        <Text className="text-h2 font-title tracking-tight mb-2 text-ink">Partagez l’expérience</Text>
-                        <TypeText className="mb-5 font-label">Faites découvrir {BRAND_FULL} à vos proches.</TypeText>
-                        <Pressable
-                            onPress={handleShareApp}
-                            accessibilityRole="button"
-                            accessibilityLabel="Inviter des amis"
-                            className="bg-surface px-6 rounded-full active:scale-95 self-start items-center justify-center"
-                            style={{ height: TOUCH_MIN }}
-                        >
-                            <Text className="text-ink text-eyebrow font-labelbold tracking-eyebrow uppercase">Inviter des amis</Text>
-                        </Pressable>
-                    </View>
-                    <View pointerEvents="none" className="absolute -right-10 -bottom-10 w-48 h-48 bg-white/10 rounded-full" />
-                    <View pointerEvents="none" className="absolute right-6 opacity-10" style={{ top: 30 }}>
-                        <Gift color={COLORS.white} size={100} />
-                    </View>
+                {/* The three things one comes here for, one tap each. */}
+                <View className="flex-row mb-8" style={{ gap: 8 }}>
+                    <Shortcut icon={Package} label="Commandes" count={orderCount} onPress={() => router.push('/orders')} />
+                    <Shortcut icon={Heart} label="Favoris" count={favoritesCount} onPress={() => router.push('/favorites')} />
+                    <Shortcut icon={HelpCircle} label="Aide" onPress={handleHelp} />
                 </View>
 
                 {/* Account */}
-                <TypeText variant="eyebrow" tone="tertiary" className="mb-3">Compte</TypeText>
-                <SettingsGroup className="mb-8">
+                <TypeText variant="h3" className="mb-3 font-title" accessibilityRole="header">Compte</TypeText>
+                <SettingsGroup>
                     {/* Staff entry point — shown only when the account is linked to a restaurant. */}
                     {myRestaurantId ? (
                         <SettingItem icon={Store} accent label="Espace restaurant" onPress={() => router.push('/(restaurant)/dashboard')} />
                     ) : null}
-                    <SettingItem icon={Heart} label="Favoris" onPress={() => router.push('/favorites')} />
-                    <SettingItem icon={Package} label="Mes commandes" onPress={() => router.push('/orders')} />
-                    <SettingItem icon={HelpCircle} label="Aide" onPress={handleHelp} />
+                    <SettingItem icon={MapPin} label="Adresses de livraison" onPress={() => router.push('/addresses')} />
+                    {/* A real share sheet, no invented referral reward. */}
+                    <SettingItem icon={Share2} label="Inviter des amis" onPress={handleShareApp} />
                 </SettingsGroup>
 
                 {/* Privacy — the two things the stores require to be reachable in-app. */}
-                <TypeText variant="eyebrow" tone="tertiary" className="mb-3">Confidentialité</TypeText>
-                <SettingsGroup className="mb-10">
+                <TypeText variant="h3" className="mb-3 font-title" accessibilityRole="header">Confidentialité</TypeText>
+                <SettingsGroup>
                     <SettingItem icon={ShieldCheck} label="Politique de confidentialité" onPress={() => router.push('/privacy')} />
                     {user ? <SettingItem icon={Trash2} label="Supprimer mon compte" destructive onPress={handleDeleteAccount} /> : null}
                 </SettingsGroup>
@@ -210,12 +190,18 @@ export default function ProfileScreen() {
     );
 }
 
-function StatTile({ label, value }: { label: string; value: number }) {
+function Shortcut({ icon: Icon, label, count, onPress }: { icon: LucideIcon; label: string; count?: number; onPress: () => void }) {
     return (
-        <View className="flex-1 bg-surface p-5 rounded-panel justify-between border border-hairline" style={{ height: 112 }}>
-            <TypeText variant="eyebrow" tone="tertiary">{label}</TypeText>
-            <Text className="text-h1 font-title text-ink">{value}</Text>
-        </View>
+        <Pressable
+            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onPress(); }}
+            accessibilityRole="button"
+            accessibilityLabel={count ? `${label}, ${count}` : label}
+            className="flex-1 bg-fill rounded-card items-center justify-center active:bg-fill-strong"
+            style={{ height: 92, gap: 8 }}
+        >
+            <Icon color={COLORS.ink} size={24} strokeWidth={2} />
+            <Text className="text-label font-label text-ink" numberOfLines={1}>{count ? `${label} · ${count}` : label}</Text>
+        </Pressable>
     );
 }
 
@@ -223,10 +209,10 @@ function StatTile({ label, value }: { label: string; value: number }) {
  * A grouped list, the way Settings does it: one surface, rows separated by a
  * hairline that starts after the icon column — not a stack of pills.
  */
-function SettingsGroup({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+function SettingsGroup({ children }: { children: React.ReactNode }) {
     const rows = React.Children.toArray(children).filter(Boolean);
     return (
-        <Card className={`overflow-hidden ${className}`}>
+        <Card className="overflow-hidden mb-8">
             {rows.map((row, i) => (
                 <View key={i}>
                     {i > 0 ? <View className="h-px bg-hairline" style={{ marginLeft: SETTING_TEXT_INSET }} /> : null}

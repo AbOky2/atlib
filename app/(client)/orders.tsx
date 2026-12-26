@@ -21,7 +21,7 @@ function OrderRow({ order }: { order: CustomerOrder }) {
     const StatusIcon = STEP_ICON[order.status as OrderStatus] ?? Package;
     const placedAt = timestampMs(order.created_at);
     const date = placedAt ? new Date(placedAt) : null;
-    const formattedDate = date ? date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    const formattedDate = date ? date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }) : '';
     const formattedTime = date ? date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
     const count = order.order_items?.length ?? 0;
     const reference = order.id.slice(0, 8).toUpperCase();
@@ -37,31 +37,25 @@ function OrderRow({ order }: { order: CustomerOrder }) {
             accessibilityLabel={`${name}, ${meta.label}, ${formatXaf(order.total_xaf ?? 0)}, ${formattedDate}`}
             className="active:scale-[0.99]"
         >
-            <Card className="p-5">
-                <View className="flex-row items-center justify-between mb-4">
+            <Card className="p-4">
+                <View className="flex-row items-center justify-between mb-3">
                     <View className="flex-row items-center flex-1 pr-3" style={{ gap: 8 }}>
-                        <TypeText variant="caption" tone="tertiary">{formattedDate || '—'}</TypeText>
-                        {formattedTime ? (
-                            <>
-                                <View className="w-1 h-1 bg-ink-disabled rounded-full" />
-                                <TypeText variant="caption" tone="tertiary">{formattedTime}</TypeText>
-                            </>
-                        ) : null}
+                        <TypeText variant="label" tone="secondary" numberOfLines={1}>{[formattedDate, formattedTime].filter(Boolean).join(' · ') || '—'}</TypeText>
                     </View>
                     <View className="flex-row items-center px-3 rounded-full" style={{ gap: 8, backgroundColor: meta.tint, height: 28 }}>
                         <StatusIcon color={meta.color} size={14} strokeWidth={2.2} />
-                        <Text className="text-eyebrow font-label uppercase tracking-eyebrow" style={{ color: meta.color }}>{meta.label}</Text>
+                        <Text className="text-caption font-labelbold" style={{ color: meta.color }}>{meta.label}</Text>
                     </View>
                 </View>
 
                 <View className="flex-row justify-between items-center" style={{ gap: 16 }}>
                     <View className="flex-1">
-                        <TypeText variant="h3" numberOfLines={1}>{name}</TypeText>
+                        <TypeText variant="bodylg" className="font-title" numberOfLines={1}>{name}</TypeText>
                         <TypeText variant="caption" tone="tertiary" className="mt-1">
                             {count} article{count > 1 ? 's' : ''} · #{reference}
                         </TypeText>
                     </View>
-                    <Text className="text-h3 font-title tracking-tight text-ink">{formatXaf(order.total_xaf ?? 0)}</Text>
+                    <Text className="text-bodylg font-title tracking-tight text-ink">{formatXaf(order.total_xaf ?? 0)}</Text>
                 </View>
             </Card>
         </Pressable>

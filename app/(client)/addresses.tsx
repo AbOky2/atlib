@@ -24,6 +24,9 @@ const animateNext = () =>
         delete: { type: LayoutAnimation.Types.easeIn, property: LayoutAnimation.Properties.opacity, duration: 120 },
     });
 
+/** Below that, the list is its own search. */
+const SEARCH_FROM = 5;
+
 /** One saved address — selectable card with quiet delete. */
 function AddressCard({ address, selected, onSelect, onRemove }: {
     address: SavedAddress; selected: boolean; onSelect: () => void; onRemove: () => void;
@@ -38,8 +41,8 @@ function AddressCard({ address, selected, onSelect, onRemove }: {
             className={`bg-surface rounded-panel p-4 active:scale-[0.99] ${selected ? 'border-2 border-ink' : 'border border-hairline'}`}
         >
             <View className="flex-row items-start" style={{ gap: 16 }}>
-                <View className={`w-11 h-11 rounded-card items-center justify-center ${selected ? 'bg-accent-soft' : 'bg-fill'}`}>
-                    <MapPin color={selected ? COLORS.accentDark : COLORS.ink} size={20} strokeWidth={2} />
+                <View className={`w-11 h-11 rounded-full items-center justify-center ${selected ? 'bg-ink' : 'bg-fill'}`}>
+                    <MapPin color={selected ? COLORS.white : COLORS.ink} size={20} strokeWidth={2} />
                 </View>
                 <View className="flex-1">
                     <View className="flex-row items-center" style={{ gap: 8 }}>
@@ -146,7 +149,6 @@ export default function AddressesScreen() {
                 title={isAddingNew ? 'Nouvelle adresse' : 'Adresses'}
                 back="arrow"
                 onBack={() => (isAddingNew ? enterAddMode(false) : router.back())}
-                centerTitle
             />
 
             <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
@@ -159,12 +161,7 @@ export default function AddressesScreen() {
                 >
                     {!isAddingNew ? (
                         <>
-                            <View className="mb-6">
-                                <TypeText variant="h1">Où vous livrer ?</TypeText>
-                                <TypeText tone="secondary" className="mt-2">Vos points de livraison enregistrés, prêts en un geste.</TypeText>
-                            </View>
-
-                            {savedAddresses.length > 0 ? (
+                            {savedAddresses.length > SEARCH_FROM ? (
                                 <SearchField value={searchQuery} onChangeText={setSearchQuery} placeholder="Rechercher une adresse" className="mb-6" />
                             ) : null}
 
@@ -241,8 +238,8 @@ export default function AddressesScreen() {
 
                             {/* Chosen quartier */}
                             <Card className="p-4 flex-row items-center mb-5" style={{ gap: 16 }}>
-                                <View className="w-11 h-11 rounded-card items-center justify-center bg-accent-soft">
-                                    <MapPin color={COLORS.accentDark} size={20} strokeWidth={2} />
+                                <View className="w-11 h-11 rounded-full items-center justify-center bg-fill">
+                                    <MapPin color={COLORS.ink} size={20} strokeWidth={2} />
                                 </View>
                                 <View className="flex-1">
                                     <Text className="font-heading text-bodylg text-ink">{newLocality.name}</Text>

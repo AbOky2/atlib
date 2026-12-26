@@ -54,7 +54,7 @@ module.exports = {
         "hairline-soft": "#f0ecea",
 
         // ---- Surfaces -----------------------------------------------------
-        background: "#fcf9f8",
+        background: "#ffffff",
         surface: "#ffffff",
         "surface-sunken": "#f6f3f2",
         "surface-raised": "#ffffff",

@@ -41,12 +41,12 @@ export default function FavoritesScreen() {
                 title="Mes favoris"
                 back="arrow"
                 onBack={() => router.back()}
-                right={
+                right={favorites.length === 0 ? undefined : (
                     <View className="flex-row items-center" style={{ gap: 4 }} accessible accessibilityLabel={`${favorites.length} favori${favorites.length > 1 ? 's' : ''}`}>
                         <Heart fill={COLORS.accent} color={COLORS.accent} size={18} strokeWidth={2} />
                         <Text className="text-body font-labelbold text-accent-dark">{favorites.length}</Text>
                     </View>
-                }
+                )}
             />
 
             <FlatList

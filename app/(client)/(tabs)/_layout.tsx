@@ -1,15 +1,13 @@
 import React from 'react';
 import { Tabs, useRouter } from 'expo-router';
-import { View, Text, Pressable, Platform } from 'react-native';
+import { View, Text, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BlurView } from 'expo-blur';
 import { House, Search, ShoppingBag, User, type LucideIcon } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 
 import { useCartStore } from '../../../src/store/cartStore';
 import { useAuthStore } from '../../../src/store/authStore';
-import { GradientOverlay } from '../../../src/components/GradientOverlay';
-import { shadowFloat } from '../../../src/lib/elevation';
+import { TAB_BAR_HEIGHT, tabBarInset } from '../../../src/components/ui';
 import { COLORS } from '../../../src/lib/palette';
 
 /**
@@ -23,12 +21,10 @@ import { COLORS } from '../../../src/lib/palette';
  * between two of them could leave the navigator with nothing to draw — the blank
  * screen. The structure now says what it means.
  */
-const ITEM_SIZE = 46;
 const BADGE_SIZE = 18;
-const CAPSULE_PADDING = 10;
 
-/** Round nav item — dark disc when active, quiet icon otherwise. */
-function NavCircle({
+/** One destination: glyph over its name. A label removes the guess an icon leaves. */
+function NavItem({
     Icon,
     active,
     onPress,
@@ -47,23 +43,21 @@ function NavCircle({
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             accessibilityLabel={badge ? `${label}, ${badge} article${badge > 1 ? 's' : ''}` : label}
-            className={`items-center justify-center rounded-full active:scale-90 ${active ? 'bg-ink' : ''}`}
-            style={{ width: ITEM_SIZE, height: ITEM_SIZE }}
+            className="flex-1 items-center justify-center active:opacity-60"
+            style={{ height: TAB_BAR_HEIGHT, gap: 4 }}
         >
-            <Icon
-                color={active ? COLORS.white : COLORS.inkMuted}
-                fill={active ? COLORS.ink : 'transparent'}
-                size={22}
-                strokeWidth={active ? 2.3 : 2}
-            />
-            {badge ? (
-                <View
-                    className="absolute bg-accent rounded-full items-center justify-center border-2 border-white"
-                    style={{ top: 1, right: 0, minWidth: BADGE_SIZE, height: BADGE_SIZE, paddingHorizontal: 3 }}
-                >
-                    <Text className="text-ink text-eyebrow font-labelbold">{badge > 9 ? '9+' : badge}</Text>
-                </View>
-            ) : null}
+            <View>
+                <Icon color={active ? COLORS.ink : COLORS.inkFaint} size={24} strokeWidth={active ? 2.4 : 1.8} />
+                {badge ? (
+                    <View
+                        className="absolute bg-accent rounded-full items-center justify-center border-2 border-white"
+                        style={{ top: -6, left: 14, minWidth: BADGE_SIZE, height: BADGE_SIZE, paddingHorizontal: 3 }}
+                    >
+                        <Text className="text-ink text-eyebrow font-labelbold">{badge > 9 ? '9+' : badge}</Text>
+                    </View>
+                ) : null}
+            </View>
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className={`text-eyebrow ${active ? 'font-labelbold text-ink' : 'font-label text-ink-faint'}`}>{label}</Text>
         </Pressable>
     );
 }
@@ -90,51 +84,24 @@ function CustomTabBar({ state, navigation }: any) {
 
     return (
         <View
-            className="absolute left-0 right-0 bottom-0 px-5"
-            style={{ paddingBottom: Math.max(insets.bottom, 14) }}
-            pointerEvents="box-none"
+            className="absolute left-0 right-0 bottom-0 bg-surface border-t border-hairline flex-row"
+            style={{ paddingBottom: tabBarInset(insets.bottom) }}
+            accessibilityRole="tablist"
         >
-            {/* Soft fade so scrolling content dissolves under the glass. */}
-            <GradientOverlay rgb="252,249,248" from={1} heightPx={120} />
-
-            {/* Frosted capsule.
-                TWO nested views on purpose: iOS cannot draw a shadow on a node that
-                also clips its children, so the outer one owns the elevation and the
-                inner one owns the rounding, the border and the blur. */}
-            <View className="self-center" style={[shadowFloat, { borderRadius: 999 }]}>
-                <View
-                    className="rounded-full overflow-hidden"
-                    style={{
-                        borderWidth: 1,
-                        borderColor: 'rgba(255,255,255,0.65)',
-                        // BlurView renders no real blur on Android — compensate with a denser veil.
-                        backgroundColor: Platform.OS === 'ios' ? 'rgba(252,249,248,0.55)' : 'rgba(252,249,248,0.96)',
-                    }}
-                >
-                    {Platform.OS === 'ios' && (
-                        <BlurView intensity={70} tint="light" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
-                    )}
-                    <View
-                        className="flex-row items-center"
-                        style={{ paddingHorizontal: CAPSULE_PADDING, paddingVertical: 8, gap: 6 }}
-                    >
-                        <NavCircle Icon={House} active={isHome} onPress={() => goTab('home')} label="Accueil" />
-                        <NavCircle Icon={Search} active={isExplore} onPress={() => goTab('explore')} label="Explorer" />
-                        {/* The cart is a pushed screen, not a tab — hence router.push. */}
-                        <NavCircle
-                            Icon={ShoppingBag}
-                            active={false}
-                            onPress={() => {
-                                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                                router.push('/cart');
-                            }}
-                            label="Panier"
-                            badge={cartItemCount}
-                        />
-                        <NavCircle Icon={User} active={isProfile} onPress={() => goTab('profile', true)} label="Profil" />
-                    </View>
-                </View>
-            </View>
+            <NavItem Icon={House} active={isHome} onPress={() => goTab('home')} label="Accueil" />
+            <NavItem Icon={Search} active={isExplore} onPress={() => goTab('explore')} label="Explorer" />
+            {/* The cart is a pushed screen, not a tab — hence router.push. */}
+            <NavItem
+                Icon={ShoppingBag}
+                active={false}
+                onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    router.push('/cart');
+                }}
+                label="Panier"
+                badge={cartItemCount}
+            />
+            <NavItem Icon={User} active={isProfile} onPress={() => goTab('profile', true)} label="Profil" />
         </View>
     );
 }

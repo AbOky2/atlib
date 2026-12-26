@@ -187,3 +187,27 @@ SDK 56 sur Xcode 27 est résolu par le SDK lui-même. Les builds EAS restent à 
   les écrans sans barre d'onglets ; titre du suivi raccourci (il était tronqué).
 - **CI** : elle échouait à chaque push (variables légales absentes), ce qui sautait les scénarios SQL et l'export.
 - La procédure « Avant la prochaine soumission » ci-dessus reste à suivre, migration en premier.
+
+## 25 décembre 2026 — refonte visuelle et tenue en charge
+
+**Interface** : gouttière de 16 pt, fond blanc, barre d'onglets pleine avec libellés, recherche sur l'accueil, squelettes de
+chargement, carte des plats à grande photo, heure d'arrivée écrite dans le suivi sur tous les appareils (elle dépendait de
+la Dynamic Island), frais détaillés dans le suivi. Boutons renommés : « Continuer », puis « Commander ».
+
+**Évaluation selon *Designing Data-Intensive Applications*** (PostgreSQL local, 4 cœurs, 500 000 commandes, 1 million
+d'événements, 32 clients ; ces chiffres comparent deux versions, ils ne prédisent pas ceux du plan Supabase) :
+
+| Cycle complet d'une commande (6 écritures) | Avant | Après |
+|---|---|---|
+| Notifications à jour | 147/s, 217 ms | 493/s, 65 ms |
+| Service de notifications arrêté, 15 000 en attente | 105/s, 306 ms | 503/s, 64 ms |
+
+- **Fiabilité** : idempotence, file transactionnelle avec reprises bornées, transitions gardées en base ; le menu reste
+  lisible hors ligne pendant 24 h ; une panne des notifications n'atteint plus les commandes.
+- **Charge** : un client sans commande en cours interroge la base toutes les 5 min au lieu d'une.
+- **Exploitation** : `SELECT * FROM public.system_health();` (inclus dans `verify_remote.sql`) ; à relever chaque jour.
+- **Reste à traiter** : alerte automatique sur `system_health()` ; collecte des plantages (Sentry ou équivalent) ;
+  sauvegardes et restauration à vérifier sur Supabase ; tarif et délais dupliqués entre l'app et le SQL (changer un prix
+  bloque les anciennes versions) ; quota Realtime du plan ; aucune limite de cadence sur créer/annuler ; photos servies
+  par Unsplash ; l'historique d'un restaurant est relu en entier pour en afficher 30 lignes (11 ms à 2 500 commandes).
+- **À faire** : appliquer `202612250001_scale_and_health.sql` après `202611170001_review_autopilot.sql`.

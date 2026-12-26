@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, ScrollView, Pressable, KeyboardAvoidingView, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MapPin, ArrowRight, Clock, Pencil, Phone } from 'lucide-react-native';
+import { MapPin, Clock, Pencil, Phone } from 'lucide-react-native';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useCartStore } from '../../src/store/cartStore';
@@ -9,7 +9,7 @@ import { useAuthStore } from '../../src/store/authStore';
 import { useAddressStore } from '../../src/store/addressStore';
 import { getEstimatedDeliveryTime } from '../../src/lib/localities';
 import { verifiedAccountPhone } from '../../src/lib/phoneAuth';
-import { isValidChadPhone, normalizeChadPhone } from '../../src/lib/phone';
+import { formatChadPhone, isValidChadPhone, normalizeChadPhone } from '../../src/lib/phone';
 import { ScreenHeader, useHeaderOffset } from '../../src/components/ScreenHeader';
 import {
     Button, Card, Divider, EmptyState, Field, TypeText,
@@ -31,7 +31,7 @@ export default function CheckoutAddressScreen() {
         const remembered = previousDelivery?.phone || verifiedAccountPhone(user) || user?.user_metadata?.delivery_phone || user?.user_metadata?.phone || '';
         // Ne préremplir qu'avec un numéro réellement valide : un « 00000000 »
         // hérité d'une ancienne version se réinstallait sinon à chaque commande.
-        return isValidChadPhone(remembered) ? remembered : '';
+        return isValidChadPhone(remembered) ? formatChadPhone(remembered) : '';
     });
     const [phoneError, setPhoneError] = useState<string | null>(null);
 
@@ -78,14 +78,6 @@ export default function CheckoutAddressScreen() {
                     keyboardDismissMode="on-drag"
                 >
                     <View style={{ paddingHorizontal: SCREEN_GUTTER }}>
-                        {/* Intro */}
-                        <View className="mb-6">
-                            <TypeText variant="h1">Où livrons-nous ?</TypeText>
-                            <TypeText variant="body" tone="secondary" className="mt-2">
-                                Confirmez le point de livraison. À N'Djamena, une bonne description vaut mieux qu'une rue.
-                            </TypeText>
-                        </View>
-
                         {selectedAddress ? (
                             <>
                                 {/* Address and ETA are one group: where we go and
@@ -101,11 +93,10 @@ export default function CheckoutAddressScreen() {
                                         accessibilityLabel="Changer d'adresse de livraison"
                                         className="flex-row items-center p-4 active:bg-fill" style={{ gap: 12 }}
                                     >
-                                        <View className="w-11 h-11 rounded-card items-center justify-center bg-accent-soft">
-                                            <MapPin color={COLORS.accentDark} size={20} strokeWidth={2} />
+                                        <View className="w-11 h-11 rounded-full items-center justify-center bg-fill">
+                                            <MapPin color={COLORS.ink} size={20} strokeWidth={2} />
                                         </View>
                                         <View className="flex-1">
-                                            <TypeText variant="eyebrow" tone="tertiary">Livraison à</TypeText>
                                             <TypeText variant="h3" numberOfLines={1}>{selectedAddress.locality}</TypeText>
                                             <TypeText variant="caption" tone="secondary" numberOfLines={1} className="mt-1">
                                                 {selectedAddress.description}
@@ -163,8 +154,7 @@ export default function CheckoutAddressScreen() {
                             <EmptyState
                                 icon={MapPin}
                                 title="Aucune adresse enregistrée"
-                                message="Ajoutez un point de livraison pour continuer."
-                                action={<Button label="Choisir une adresse" variant="secondary" onPress={() => router.push('/addresses')} />}
+                                message="Ajoutez un point de livraison pour continuer. À N’Djamena, un bon repère vaut mieux qu’un nom de rue."
                                 className="py-8"
                             />
                         )}
@@ -174,9 +164,8 @@ export default function CheckoutAddressScreen() {
 
             <BottomActionBar>
                 <Button
-                    label={selectedAddress ? 'Vers le paiement' : 'Ajouter une adresse'}
+                    label={selectedAddress ? 'Continuer' : 'Ajouter une adresse'}
                     onPress={handleContinue}
-                    trailing={<ArrowRight color={COLORS.white} size={20} strokeWidth={2} />}
                 />
             </BottomActionBar>
         </View>

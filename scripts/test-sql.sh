@@ -34,4 +34,6 @@ PSQL -d t -f tests/sql/customer_update_setup.sql -f supabase/migrations/20260923
 echo "OK  politique client : annuler en attente, confirmer la réception, rien d'autre"
 PSQL -d t -f tests/sql/review_setup.sql -f supabase/migrations/202611170001_review_autopilot.sql -f tests/sql/review_autopilot.sql -f supabase/migrations/202611170001_review_autopilot.sql -f tests/sql/review_autopilot.sql >/dev/null
 echo "OK  comptes de revue : commandes menées jusqu'à la livraison, vrais clients intouchés (rejouable)"
+PSQL -d t -f supabase/migrations/202612250001_scale_and_health.sql -f tests/sql/scale_and_health.sql -f supabase/migrations/202612250001_scale_and_health.sql -f tests/sql/scale_and_health.sql >/dev/null
+echo "OK  charge, rétention et santé (rejouable)"
 echo "Tous les scénarios SQL passent."

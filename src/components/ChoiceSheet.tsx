@@ -48,7 +48,7 @@ export function ChoiceSheet<K extends string>({
             <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' }} onPress={busy ? undefined : onClose} accessibilityLabel="Fermer" />
             <View
                 accessibilityViewIsModal
-                className="bg-surface rounded-t-sheet px-6 pt-3"
+                className="bg-surface rounded-t-sheet px-4 pt-3"
                 style={[shadowSheet, { paddingBottom: Math.max(insets.bottom, 20), maxHeight: '85%' }]}
             >
                 <View className="items-center mb-5">

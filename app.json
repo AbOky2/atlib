@@ -42,7 +42,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 160,
           "resizeMode": "contain",
-          "backgroundColor": "#fcf9f8"
+          "backgroundColor": "#ffffff"
         }
       ],
       [

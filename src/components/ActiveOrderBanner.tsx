@@ -7,26 +7,28 @@ import { useUserOrders } from '../data/orders';
 import { findActiveOrder, statusMeta, type OrderStatus } from '../lib/orderStatus';
 import { shadowFloat } from '../lib/elevation';
 import { COLORS } from '../lib/palette';
-import { TAB_BAR_CLEARANCE } from './ui';
+import { SCREEN_GUTTER, TAB_BAR_HEIGHT, tabBarInset } from './ui';
+import { arrivalTimeLabel } from '../lib/eta';
+import { ChevronRight } from 'lucide-react-native';
 import { STEP_ICON } from '../../app/(client)/tracking';
 
-// Only the tab screens carry the capsule this banner rests on and reserve its
+// Only the tab screens carry the bar this banner rests on and reserve its
 // height (useBottomClearance). Anywhere else it floats over the last row or the
 // screen's own action bar.
 const SHOW_BANNER_ON = ['/home', '/explore', '/profile'];
 
-/** Height of the banner plus the 12 pt it keeps above the navigation capsule. */
-export const ACTIVE_BANNER_CLEARANCE = 80 + 12;
+const BANNER_HEIGHT = 68;
+const BANNER_GAP = 12;
 
 /**
  * Bottom padding a tab screen must reserve so its last row is never hidden by
- * the navigation capsule — nor by this banner when an order is live.
+ * the tab bar — nor by this banner when an order is live.
  */
 export function useBottomClearance(): number {
     const insets = useSafeAreaInsets();
     const user = useAuthStore((state) => state.user);
     const { data: orders } = useUserOrders(user?.id);
-    return Math.max(insets.bottom, 14) + TAB_BAR_CLEARANCE + (findActiveOrder(orders) ? ACTIVE_BANNER_CLEARANCE : 0);
+    return tabBarInset(insets.bottom) + TAB_BAR_HEIGHT + 16 + (findActiveOrder(orders) ? BANNER_HEIGHT + BANNER_GAP : 0);
 }
 
 export function ActiveOrderBanner() {
@@ -45,6 +47,9 @@ export function ActiveOrderBanner() {
 
     // Same words and pictogram as the tracking screen — one vocabulary.
     const meta = statusMeta(activeOrder.status);
+    // No promise before the restaurant has said yes.
+    const arrival = activeOrder.accepted_at && activeOrder.eta_minutes != null
+        ? arrivalTimeLabel(activeOrder.accepted_at, activeOrder.eta_minutes) : null;
     const Icon = STEP_ICON[activeOrder.status as OrderStatus] ?? STEP_ICON.PENDING;
 
     return (
@@ -52,22 +57,19 @@ export function ActiveOrderBanner() {
             onPress={() => router.navigate('/tracking')}
             accessibilityRole="button"
             accessibilityLabel={`${meta.headline}. Ouvrir le suivi de commande`}
-            // 12 pt above the capsule (62 pt tall, resting on the safe area).
-            style={[{ bottom: Math.max(insets.bottom, 14) + 62 + 12, height: 80 }, shadowFloat]}
-            className="absolute left-6 right-6 z-40 bg-ink rounded-panel flex-row items-center justify-between px-4"
+            style={[{ bottom: tabBarInset(insets.bottom) + TAB_BAR_HEIGHT + BANNER_GAP, height: BANNER_HEIGHT, left: SCREEN_GUTTER, right: SCREEN_GUTTER, gap: 12 }, shadowFloat]}
+            className="absolute z-40 bg-ink rounded-card flex-row items-center px-3 active:opacity-90"
         >
-            <View className="flex-row items-center flex-1" style={{ gap: 16 }}>
-                <View className="w-12 h-12 rounded-full bg-accent items-center justify-center">
+            <View className="flex-row items-center flex-1" style={{ gap: 12 }}>
+                <View className="w-11 h-11 rounded-full bg-accent items-center justify-center">
                     <Icon color={COLORS.ink} size={22} strokeWidth={2.2} />
                 </View>
                 <View className="flex-1">
                     <Text className="text-on-dark font-title text-body tracking-tight" numberOfLines={1}>{meta.headline}</Text>
-                    <Text className="text-on-dark-muted font-label text-eyebrow uppercase tracking-eyebrow mt-1">Appuyez pour le suivi</Text>
+                    <Text className="text-on-dark-muted font-body text-label" numberOfLines={1}>{arrival ? `Arrivée vers ${arrival}` : activeOrder.restaurant_name || 'Voir le suivi'}</Text>
                 </View>
             </View>
-            <View className="w-8 h-8 rounded-full bg-fill-dark-strong items-center justify-center">
-                <View className="w-2 h-2 bg-accent rounded-full" />
-            </View>
+            <ChevronRight color={COLORS.onDarkMuted} size={20} strokeWidth={2} />
         </Pressable>
     );
 }

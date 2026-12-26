@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import { View, Text, ScrollView, Pressable, RefreshControl, ActivityIndicator, Share, Animated, type LayoutChangeEvent } from 'react-native';
+import { View, Text, ScrollView, Pressable, RefreshControl, AccessibilityInfo, ActivityIndicator, Share, Animated, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ArrowLeft, Heart, Share2, Star, Clock, Bike, MapPin, Plus, Utensils, Store, WifiOff, type LucideIcon } from 'lucide-react-native';
@@ -13,6 +13,8 @@ import { type Dish } from '../../src/data/types';
 import { useDishes, useRestaurant } from '../../src/data/catalogue';
 import { DishCustomizationModal } from '../../src/components/DishCustomizationModal';
 import { RemoteImage } from '../../src/components/RemoteImage';
+import { MenuSkeleton } from '../../src/components/Skeleton';
+import { formatRating } from '../../src/lib/format';
 import { ClosedBadge } from '../../src/components/ClosedBadge';
 import { ScreenHeader, useHeaderInsetTop, useHeaderOffset, HEADER_CONTENT_HEIGHT } from '../../src/components/ScreenHeader';
 import { Button, EmptyState, IconButton, TypeText, BottomActionBar, BOTTOM_BAR_CLEARANCE, SCREEN_GUTTER, TOUCH_MIN } from '../../src/components/ui';
@@ -24,7 +26,9 @@ import { isAcceptingOrders, CLOSED_NOTICE } from '../../src/lib/availability';
 import { COLORS } from '../../src/lib/palette';
 
 /** The photo owns the top of the screen; the app bar floats over it until it is scrolled away. */
-const HERO_HEIGHT = 300;
+const HERO_HEIGHT = 240;
+/** Square dish photo at the end of a menu row. */
+const DISH_THUMB = 112;
 /** Distance, in points, over which the bar turns from transparent to solid. */
 const HEADER_FADE = 64;
 
@@ -184,7 +188,9 @@ export default function RestaurantDetailsScreen() {
             note: payload.note,
             options: payload.options,
         });
-        showToast(`${payload.quantity} × ${selectedDish.name} ajouté${payload.quantity > 1 ? 's' : ''} au panier`);
+        // The basket bar sliding in is the confirmation; a message above it said the
+        // same thing twice. Screen readers still hear it.
+        AccessibilityInfo.announceForAccessibility(`${payload.quantity} × ${selectedDish.name} ajouté${payload.quantity > 1 ? 's' : ''} au panier`);
         setSelectedDish(null);
     };
 
@@ -283,7 +289,7 @@ export default function RestaurantDetailsScreen() {
                         {restaurant.rating != null ? (
                             <>
                                 <Star fill={COLORS.ink} color={COLORS.ink} size={14} strokeWidth={2} />
-                                <Text className="text-label font-labelbold text-ink">{restaurant.rating}</Text>
+                                <Text className="text-label font-labelbold text-ink">{formatRating(restaurant.rating)}</Text>
                                 {genre ? <View className="w-1 h-1 rounded-full bg-ink-disabled" /> : null}
                             </>
                         ) : null}
@@ -316,10 +322,10 @@ export default function RestaurantDetailsScreen() {
                     solid) app bar instead of under it. */}
                 <View className="z-40" style={{ marginTop: -headerOffset, paddingTop: headerOffset }} pointerEvents="box-none">
                     <View
-                        className="bg-background py-3 border-b border-hairline"
+                        className="bg-background border-b border-hairline"
                         onLayout={(e: LayoutChangeEvent) => { barHeight.current = e.nativeEvent.layout.height; }}
                     >
-                        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: SCREEN_GUTTER, gap: 8 }}>
+                        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: SCREEN_GUTTER, gap: 24 }}>
                             {categories.map((cat) => {
                                 const active = activeCategory === cat;
                                 return (
@@ -328,10 +334,10 @@ export default function RestaurantDetailsScreen() {
                                         onPress={() => jumpTo(cat)}
                                         accessibilityRole="tab"
                                         accessibilityState={{ selected: active }}
-                                        className={`px-4 rounded-full items-center justify-center ${active ? 'bg-ink' : 'bg-fill'}`}
-                                        style={{ height: 36 }}
+                                        className="justify-center"
+                                        style={{ height: 48, borderBottomWidth: 3, borderBottomColor: active ? COLORS.ink : 'transparent' }}
                                     >
-                                        <Text className={`text-label font-labelbold ${active ? 'text-white' : 'text-ink-muted'}`}>{cat}</Text>
+                                        <Text className={`text-body ${active ? 'font-labelbold text-ink' : 'font-label text-ink-muted'}`}>{cat}</Text>
                                     </Pressable>
                                 );
                             })}
@@ -341,14 +347,12 @@ export default function RestaurantDetailsScreen() {
 
                 {/* Menu — every dish uses ONE uniform row */}
                 <View
-                    className="pt-8"
-                    style={{ gap: 40, paddingHorizontal: SCREEN_GUTTER }}
+                    className="pt-6"
+                    style={{ gap: 32, paddingHorizontal: SCREEN_GUTTER }}
                     onLayout={(e: LayoutChangeEvent) => { menuTop.current = e.nativeEvent.layout.y; }}
                 >
                     {loadingMenu && categories.length === 0 && (
-                        <View className="items-center py-16">
-                            <ActivityIndicator size="large" color={COLORS.ink} />
-                        </View>
+                        <MenuSkeleton />
                     )}
                     {!loadingMenu && menuError && categories.length === 0 && (
                         <EmptyState
@@ -368,32 +372,29 @@ export default function RestaurantDetailsScreen() {
 
                         return (
                             <View key={`section-${category}`} onLayout={(e: LayoutChangeEvent) => { sectionOffsets.current[category] = e.nativeEvent.layout.y; }}>
-                                <View className="flex-row items-center mb-5" style={{ gap: 16 }}>
-                                    <Text className="text-h3 font-title tracking-tight text-ink" accessibilityRole="header">{category}</Text>
-                                    <View className="h-px flex-1 bg-hairline" />
-                                </View>
+                                <Text className="text-h2 font-title tracking-tight text-ink mb-1" accessibilityRole="header">{category}</Text>
 
-                                <View style={{ gap: 24 }}>
-                                    {items.map((item) => (
+                                <View>
+                                    {items.map((item, i) => (
                                         <Pressable
                                             key={item.id}
                                             onPress={() => openDish(item)}
                                             accessibilityRole="button"
                                             accessibilityLabel={`${item.name}, ${formatXaf(item.price_xaf)}`}
-                                            className="flex-row items-start active:opacity-70"
+                                            className={`flex-row items-start py-4 active:opacity-70 ${i > 0 ? 'border-t border-hairline' : ''}`}
                                             style={{ gap: 16 }}
                                         >
-                                            <View className="flex-1 pt-1">
-                                                <Text numberOfLines={2} className="font-heading tracking-tight text-h3 text-ink">{item.name}</Text>
-                                                <TypeText variant="caption" tone="secondary" numberOfLines={2} className="mt-1 mb-2" style={{ minHeight: 32 }}>
-                                                    {item.short_description || 'Spécialité de la maison'}
-                                                </TypeText>
-                                                <Text className="font-title text-bodylg text-ink">{formatXaf(item.price_xaf)}</Text>
+                                            <View className="flex-1">
+                                                <Text numberOfLines={2} className="font-heading tracking-tight text-bodylg text-ink">{item.name}</Text>
+                                                <Text className="font-label text-body text-ink mt-1">{formatXaf(item.price_xaf)}</Text>
+                                                {item.short_description ? (
+                                                    <Text numberOfLines={2} className="font-body text-label text-ink-muted mt-1">{item.short_description}</Text>
+                                                ) : null}
                                             </View>
-                                            <View className="w-24 h-24">
-                                                <View className="w-full h-full rounded-card overflow-hidden bg-fill-strong items-center justify-center">
+                                            <View style={{ width: DISH_THUMB, height: DISH_THUMB }}>
+                                                <View className="w-full h-full rounded-chip overflow-hidden bg-fill-strong items-center justify-center">
                                                     {item.image_url ? (
-                                                        <RemoteImage uri={item.image_url} displayWidth={96} className="w-full h-full" />
+                                                        <RemoteImage uri={item.image_url} displayWidth={DISH_THUMB} className="w-full h-full" />
                                                     ) : (
                                                         <Utensils color={COLORS.inkFaint} size={28} strokeWidth={1.8} />
                                                     )}
@@ -402,11 +403,11 @@ export default function RestaurantDetailsScreen() {
                                                     onPress={() => openDish(item)}
                                                     accessibilityRole="button"
                                                     accessibilityLabel={`Ajouter ${item.name}`}
-                                                    className="absolute -bottom-2 -right-2 items-center justify-center active:scale-90"
+                                                    className="absolute bottom-1 right-1 items-center justify-center active:scale-90"
                                                     style={{ width: TOUCH_MIN, height: TOUCH_MIN }}
                                                 >
-                                                    <View className="w-9 h-9 bg-ink rounded-full items-center justify-center" style={shadowFloat}>
-                                                        <Plus color={COLORS.white} size={20} strokeWidth={2.2} />
+                                                    <View className="w-9 h-9 bg-surface rounded-full items-center justify-center" style={shadowFloat}>
+                                                        <Plus color={COLORS.ink} size={20} strokeWidth={2.2} />
                                                     </View>
                                                 </Pressable>
                                             </View>

@@ -21,8 +21,9 @@ export const COLORS = {
     // ---- Surfaces ----------------------------------------------------------
     white: '#FFFFFF',
     surface: '#FFFFFF',
-    /** Warm screen background. */
-    background: '#fcf9f8',
+    /** Screen background. Pure white, like the bars and cards that sit on it: a
+     *  warm page under a white app bar read as two different papers. */
+    background: '#ffffff',
     /** Soft fill: inputs, chips, steppers. */
     fill: '#f6f3f2',
     /** Stronger fill: pressed states, thumbnails. */

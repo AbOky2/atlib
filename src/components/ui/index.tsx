@@ -8,7 +8,7 @@ import {
     type TextInputProps,
     type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeft, X, Minus, Plus, Search, type LucideIcon } from 'lucide-react-native';
+import { ArrowLeft, X, Minus, Plus, Search, Trash2, type LucideIcon } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 
 import { COLORS } from '../../lib/palette';
@@ -29,7 +29,7 @@ import { shadowSoft } from '../../lib/elevation';
  */
 
 /** The single page gutter. Every screen aligns its content to this axis. */
-export const SCREEN_GUTTER = 24;
+export const SCREEN_GUTTER = 16;
 /** Minimum comfortable touch target (Apple HIG / WCAG 2.5.5). */
 export const TOUCH_MIN = 44;
 
@@ -124,7 +124,7 @@ export function Divider({ className = '' }: { className?: string }) {
 // Buttons
 // ---------------------------------------------------------------------------
 
-type ButtonVariant = 'primary' | 'dark' | 'accent' | 'secondary' | 'ghost' | 'destructive';
+type ButtonVariant = 'primary' | 'dark' | 'accent' | 'secondary' | 'ghost' | 'destructive' | 'quietOnDark';
 
 const BUTTON_SURFACE: Record<ButtonVariant, string> = {
     primary: 'bg-ink active:bg-ink/90',
@@ -134,6 +134,8 @@ const BUTTON_SURFACE: Record<ButtonVariant, string> = {
     secondary: 'bg-fill active:bg-fill-strong',
     ghost: 'bg-transparent',
     destructive: 'bg-danger-soft',
+    /** The second choice on a DARK screen (« Refuser ») — present, never louder than the first. */
+    quietOnDark: 'bg-fill-dark-strong',
 };
 
 const BUTTON_LABEL: Record<ButtonVariant, string> = {
@@ -143,6 +145,7 @@ const BUTTON_LABEL: Record<ButtonVariant, string> = {
     secondary: 'text-ink',
     ghost: 'text-ink',
     destructive: 'text-danger',
+    quietOnDark: 'text-on-dark',
 };
 
 /**
@@ -190,10 +193,10 @@ export function Button({
             accessibilityRole="button"
             accessibilityState={{ disabled: inactive, busy: loading }}
             accessibilityLabel={accessibilityLabel ?? label}
-            className={`rounded-full flex-row items-center px-6 active:scale-[0.98] ${
+            className={`rounded-chip flex-row items-center px-5 active:scale-[0.98] ${
                 spread ? 'justify-between' : 'justify-center'
             } ${inactive ? 'bg-fill-strong' : BUTTON_SURFACE[variant]} ${className}`}
-            style={{ minHeight: height, paddingVertical: 12 }}
+            style={{ minHeight: height, paddingVertical: 12, gap: 12 }}
         >
             {loading ? (
                 <View className="flex-1 items-center">
@@ -349,7 +352,7 @@ export function Field({
 
     return (
         <View className={className}>
-            <TypeText variant="eyebrow" tone="tertiary" className="mb-2">{label}</TypeText>
+            <TypeText className="mb-2 font-labelbold">{label}</TypeText>
 
             <View
                 className={`${FIELD_BASE} ${multiline ? 'py-3' : 'flex-row items-center'}`}
@@ -362,7 +365,7 @@ export function Field({
                     multiline={multiline}
                     textAlignVertical={multiline ? 'top' : 'center'}
                     accessibilityLabel={label}
-                    style={multiline ? { minHeight: 92 } : { paddingVertical: 0 }}
+                    style={multiline ? { minHeight: 92 } : { paddingVertical: 0, minWidth: 0 }}
                     {...input}
                 />
                 {trailing && !multiline ? <View className="-mr-2">{trailing}</View> : null}
@@ -392,8 +395,10 @@ export function SearchField({
     onChangeText,
     placeholder,
     className = '',
+    inputRef,
     ...input
 }: {
+    inputRef?: React.Ref<TextInput>;
     value: string;
     onChangeText: (text: string) => void;
     placeholder: string;
@@ -411,7 +416,8 @@ export function SearchField({
                 accessibilityLabel={placeholder}
                 returnKeyType="search"
                 autoCorrect={false}
-                style={{ paddingVertical: 0 }}
+                ref={inputRef}
+                style={{ paddingVertical: 0, minWidth: 0 }}
                 {...input}
             />
             {value.length > 0 ? (
@@ -453,6 +459,9 @@ export function QuantityStepper({
         onChange(next);
     };
 
+    // With a zero floor, the next step down takes the line out of the basket: say so.
+    const removes = min === 0 && value === 1;
+
     // The visual control is 40 pt tall and 104 pt wide — a quantity, not a
     // toolbar; hitSlop carries each button to the full touch target.
     return (
@@ -461,11 +470,13 @@ export function QuantityStepper({
                 onPress={() => step(-1)}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 4 }}
                 accessibilityRole="button"
-                accessibilityLabel="Réduire la quantité"
+                accessibilityLabel={removes ? 'Supprimer du panier' : 'Réduire la quantité'}
                 disabled={value <= min}
                 className="w-8 h-8 rounded-full bg-surface items-center justify-center active:scale-95"
             >
-                <Minus color={value <= min ? COLORS.inkDisabled : COLORS.ink} size={16} strokeWidth={2.4} />
+                {removes
+                    ? <Trash2 color={COLORS.ink} size={16} strokeWidth={2} />
+                    : <Minus color={value <= min ? COLORS.inkDisabled : COLORS.ink} size={16} strokeWidth={2.4} />}
             </Pressable>
 
             <Text className="w-8 text-center text-body font-title text-ink">{value}</Text>
@@ -517,8 +528,10 @@ export function BottomActionBar({
 
 /** Space a scroll view must reserve so content is never hidden by the bar. */
 export const BOTTOM_BAR_CLEARANCE = 96;
-/** Floating navigation capsule (62 pt) plus 16 pt of air, above the safe area. */
-export const TAB_BAR_CLEARANCE = 62 + 16;
+/** Tab bar content height, above the safe area. */
+export const TAB_BAR_HEIGHT = 52;
+/** Bottom inset of the tab bar: the home indicator, or a little air without one. */
+export const tabBarInset = (bottom: number) => Math.max(bottom, 6);
 
 // ---------------------------------------------------------------------------
 // Card — a grouped surface. Hairline first, elevation only when it truly floats.
@@ -561,10 +574,8 @@ export function SummaryRow({
     if (emphasis) {
         return (
             <View className="flex-row items-baseline justify-between">
-                <TypeText variant="label" tone="secondary" className="uppercase tracking-eyebrow">
-                    {label}
-                </TypeText>
-                <Text className="text-h1 font-display tracking-tighter text-ink">{value}</Text>
+                <TypeText variant="h3" className="font-title">{label}</TypeText>
+                <Text className="text-h3 font-title tracking-tight text-ink">{value}</Text>
             </View>
         );
     }

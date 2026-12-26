@@ -37,5 +37,9 @@ Le second lot ajoute une file durable, ses reprises et les reçus Expo dans `202
    `testadmin@test.td`), fonction `advance_review_orders(step_after)` et job `pg_cron` `naakul-review-autopilot` :
    les commandes de ces comptes avancent seules jusqu'à « Livrée » (une étape toutes les 45 s, « en route » trois
    fois plus longtemps). Aucun autre client n'est touché. Remplace `scripts/auto-restaurant.cjs` pendant les revues.
+9. `202612250001_scale_and_health.sql` — une écriture de commande n'envoie plus que sa propre notification (avant, elle
+   relisait toute la file : un service de notifications arrêté ralentissait les commandes) ; purge quotidienne des
+   événements terminés depuis 30 jours et du journal `pg_cron` (3 jours), jamais des commandes ; `system_health()`
+   pour la surveillance. Rejouable. Sans elle, l'app fonctionne.
 
 `npm run test:sql` rejoue tout sur un PostgreSQL 14 jetable (initdb requis) ; la CI le fait sur un service Postgres.
