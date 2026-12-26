@@ -12,6 +12,7 @@ import { OrderRefreshError } from '../../src/components/OrderRefreshError';
 import { statusMeta, timestampMs, type OrderStatus } from '../../src/lib/orderStatus';
 import { ScreenHeader, useHeaderOffset } from '../../src/components/ScreenHeader';
 import { Button, Card, EmptyState, TypeText, SCREEN_GUTTER } from '../../src/components/ui';
+import { articlesLabel, countArticles, orderReference } from '../../src/lib/orderDisplay';
 import { formatXaf } from '../../src/lib/pricing';
 import { COLORS } from '../../src/lib/palette';
 import { STEP_ICON } from './tracking';
@@ -23,9 +24,9 @@ function OrderRow({ order }: { order: CustomerOrder }) {
     const date = placedAt ? new Date(placedAt) : null;
     const formattedDate = date ? date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }) : '';
     const formattedTime = date ? date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
-    const count = order.order_items?.length ?? 0;
-    const reference = order.id.slice(0, 8).toUpperCase();
-    const name = order.restaurant_name || order.restaurants?.name || `Commande #${reference}`;
+    const count = countArticles(order.order_items);
+    const reference = orderReference(order.id);
+    const name = order.restaurant_name || order.restaurants?.name || `Commande ${reference}`;
 
     return (
         <Pressable
@@ -52,7 +53,7 @@ function OrderRow({ order }: { order: CustomerOrder }) {
                     <View className="flex-1">
                         <TypeText variant="bodylg" className="font-title" numberOfLines={1}>{name}</TypeText>
                         <TypeText variant="caption" tone="tertiary" className="mt-1">
-                            {count} article{count > 1 ? 's' : ''} · #{reference}
+                            {articlesLabel(count)} · {reference}
                         </TypeText>
                     </View>
                     <Text className="text-bodylg font-title tracking-tight text-ink">{formatXaf(order.total_xaf ?? 0)}</Text>
@@ -99,7 +100,7 @@ export default function OrdersScreen() {
                         icon={Package}
                         title="Aucune commande"
                         message="Vous n’avez pas encore passé de commande."
-                        action={<Button label="Commander" onPress={() => router.replace('/home')} />}
+                        action={<Button label="Parcourir les restaurants" onPress={() => router.replace('/home')} />}
                         className="py-16"
                     />
                 ) : (

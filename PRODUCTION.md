@@ -211,3 +211,12 @@ d'événements, 32 clients ; ces chiffres comparent deux versions, ils ne prédi
   bloque les anciennes versions) ; quota Realtime du plan ; aucune limite de cadence sur créer/annuler ; photos servies
   par Unsplash ; l'historique d'un restaurant est relu en entier pour en afficher 30 lignes (11 ms à 2 500 commandes).
 - **À faire** : appliquer `202612250001_scale_and_health.sql` après `202611170001_review_autopilot.sql`.
+
+## 26 décembre 2026 — dessins des cuisines et seconde passe visuelle
+
+- **Icônes** : les emojis Fluent sont remplacés par cinq dessins propres à Naakul (`src/assets/cuisineArt.ts`), dont une
+  boule à la sauce gombo pour « Local ».
+- **Corrigé** : un restaurant fermé pouvait rester affiché ouvert sur l'accueil jusqu'à 30 min (la liste est maintenant
+  relue à chaque ouverture) ; le client et la cuisine lisent le même numéro de commande ; les articles sont comptés à
+  l'unité ; la consigne d'un plat a sa propre ligne en cuisine ; plus de « + » sur un restaurant fermé.
+- **Bouton du panier** : « Continuer » (seul le dernier s'appelle « Commander »).

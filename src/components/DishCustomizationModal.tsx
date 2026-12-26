@@ -228,7 +228,7 @@ export function DishCustomizationModal({ dish, restaurantName, onClose, onConfir
                                             </Text>
                                             {group.required ? (
                                                 <View className="bg-ink px-2 py-1 rounded-full">
-                                                    <Text className="text-eyebrow font-label uppercase tracking-eyebrow text-white">
+                                                    <Text className="text-caption font-label text-white">
                                                         Requis
                                                     </Text>
                                                 </View>

@@ -7,6 +7,7 @@ import { Clock, Phone, Coins, MapPin, MessageSquare, Power, ClipboardList, Utens
 import { useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 
+import { orderReference } from '../../src/lib/orderDisplay';
 import { formatChadPhone } from '../../src/lib/phone';
 import { COLORS } from '../../src/lib/palette';
 import { OrderRefreshError } from '../../src/components/OrderRefreshError';
@@ -162,7 +163,7 @@ export default function RestaurantDashboard() {
             <View className="px-4 pt-4 pb-5 border-b border-hairline-dark">
                 <View className="flex-row items-start justify-between">
                     <View className="flex-1 pr-4">
-                        <Text className="font-display text-h1 text-on-dark tracking-tighter">Tableau de bord</Text>
+                        <Text className="font-display text-h2 text-on-dark tracking-tight">Tableau de bord</Text>
                         <TypeText tone="onDarkMuted" className="mt-1">
                             {pendingCount > 0
                                 ? `${pendingCount} commande${pendingCount > 1 ? 's' : ''} à confirmer`
@@ -321,7 +322,7 @@ function OrderCard({
             <View className="flex-row justify-between items-start mb-4">
                 <View className="flex-1 pr-3">
                     <Text className="font-title text-h3 text-on-dark tracking-tight">
-                        Commande #{order.id.slice(0, 5).toUpperCase()}
+                        Commande {orderReference(order.id)}
                     </Text>
                     <View className="px-2 py-1 rounded-chip self-start mt-2" style={{ backgroundColor: meta.tint }}>
                         <Text className="text-caption font-labelbold" style={{ color: meta.color }}>{meta.label}</Text>
@@ -344,8 +345,9 @@ function OrderCard({
 
             <View className="mb-4 bg-ink-900 p-4 rounded-card border border-hairline-dark">
                 {/* Customer + tap-to-call: the last 200 metres are closed by phone here */}
-                <View className="flex-row items-center justify-between mb-3">
-                    <View className="flex-1 pr-3">
+                <View className="flex-row flex-wrap items-center justify-between mb-3" style={{ gap: 12 }}>
+                    {/* On a narrow phone the button drops below the name instead of crushing it. */}
+                    <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 110 }}>
                         <TypeText variant="caption" tone="onDarkMuted">Client</TypeText>
                         <Text className="text-on-dark font-labelbold text-bodylg">{order.customer_name}</Text>
                     </View>
@@ -385,9 +387,14 @@ function OrderCard({
                 <View className="h-px bg-hairline-dark w-full my-3" />
 
                 {order.order_items?.map((item) => (
-                    <Text key={item.id} className="font-body text-on-dark text-body">
-                        {item.qty}× <Text className="text-on-dark-muted">{item.name}{item.note ? ` — ${item.note}` : ''}</Text>
-                    </Text>
+                    <View key={item.id} className="flex-row py-1" style={{ gap: 12 }}>
+                        <Text className="font-labelbold text-on-dark text-body">{item.qty}×</Text>
+                        <View className="flex-1">
+                            <Text className="font-label text-on-dark text-body">{item.name}</Text>
+                            {/* A request missed in the kitchen is a dish sent back: it gets its own line. */}
+                            {item.note ? <Text className="font-labelbold text-warning-soft text-label mt-1">{item.note}</Text> : null}
+                        </View>
+                    </View>
                 ))}
 
                 <View className="h-px bg-hairline-dark w-full my-3" />
@@ -402,7 +409,7 @@ function OrderCard({
                     <View className="flex-row items-center mt-3 pt-3 border-t border-hairline-dark" style={{ gap: 8 }}>
                         <Coins color={COLORS.accent} size={16} strokeWidth={2} />
                         <TypeText tone="onDarkMuted" className="flex-1">
-                            Paie avec {formatXaf(order.cash_paid_with_xaf)} · à rendre
+                            Paie avec {formatXaf(order.cash_paid_with_xaf)} · à rendre
                         </TypeText>
                         <Text className="text-accent font-title text-bodylg">{formatXaf(change)}</Text>
                     </View>

@@ -55,7 +55,6 @@ export default function ProfileScreen() {
             message: 'Vous pourrez vous reconnecter à tout moment avec votre email.',
             confirmText: 'Se déconnecter',
             cancelText: 'Annuler',
-            destructive: true,
             onConfirm: async () => {
                 setBusy('signout');
                 await signOut();

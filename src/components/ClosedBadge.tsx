@@ -14,7 +14,7 @@ export function ClosedBadge({ tone = 'onPhoto' }: { tone?: 'onPhoto' | 'onSurfac
             className={`px-2 py-1 rounded-full ${onPhoto ? 'bg-black/70' : 'bg-fill-strong'}`}
         >
             <Text
-                className={`text-eyebrow font-labelbold uppercase tracking-eyebrow ${
+                className={`text-caption font-labelbold ${
                     onPhoto ? 'text-white' : 'text-ink-muted'
                 }`}
             >

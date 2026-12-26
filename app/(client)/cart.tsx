@@ -34,11 +34,11 @@ export default function CartScreen() {
                 title="Mon panier"
                 back="close"
                 onBack={() => router.back()}
-                right={
+                right={cartItemsCount === 0 ? undefined : (
                     <TypeText variant="label" tone="secondary">
                         {cartItemsCount} article{cartItemsCount > 1 ? 's' : ''}
                     </TypeText>
-                }
+                )}
             />
 
             <ScrollView
@@ -88,7 +88,7 @@ export default function CartScreen() {
 
                                     <View className="flex-1 justify-center">
                                         <View className="flex-row items-start justify-between" style={{ gap: 12 }}>
-                                            <TypeText variant="bodylg" numberOfLines={2} className="flex-1 font-heading">{item.name}</TypeText>
+                                            <TypeText variant="bodylg" numberOfLines={3} className="flex-1 font-heading">{item.name}</TypeText>
                                             <Text className="text-bodylg font-labelbold text-ink">{formatXaf(item.price * item.quantity)}</Text>
                                         </View>
 
@@ -131,12 +131,12 @@ export default function CartScreen() {
             {cartItemsCount > 0 && (
                 <BottomActionBar>
                     <Button
-                        label="Commander"
+                        label="Continuer"
                         onPress={() => router.push(isAuthenticated ? '/checkout-address' : '/login')}
                         trailing={
                             <Text className="text-bodylg font-title text-white tracking-tight">{formatXaf(finalTotal)}</Text>
                         }
-                        accessibilityLabel={`Commander, total ${formatXaf(finalTotal)}`}
+                        accessibilityLabel={`Continuer, total ${formatXaf(finalTotal)}`}
                     />
                 </BottomActionBar>
             )}

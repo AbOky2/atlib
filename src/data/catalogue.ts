@@ -48,7 +48,16 @@ const fetchAvailableDishes = async (restaurantId: string): Promise<MenuDish[]> =
 };
 
 export function useRestaurants() {
-    return useQuery({ queryKey: ['restaurants'], queryFn: fetchRestaurants, ...NEAR_STATIC });
+    return useQuery({
+        queryKey: ['restaurants'],
+        queryFn: fetchRestaurants,
+        ...NEAR_STATIC,
+        // The list carries the open/closed switch too. Kept for thirty minutes — and
+        // now restored from disk — it could show a closed kitchen as open.
+        staleTime: 60 * 1000,
+        refetchOnMount: 'always',
+        refetchOnWindowFocus: 'always',
+    });
 }
 
 export function useRestaurant(id: string) {

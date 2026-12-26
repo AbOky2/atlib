@@ -71,7 +71,7 @@ export function ScreenHeader({
 
     const titles = (
         <>
-            {subtitle ? <Text className="text-eyebrow font-label uppercase tracking-wide text-ink-faint">{subtitle}</Text> : null}
+            {subtitle ? <Text className="text-caption font-label text-ink-faint">{subtitle}</Text> : null}
             {title ? (
                 <Text numberOfLines={1} accessibilityRole="header" className={pushed ? 'text-h3 font-title tracking-tight text-ink' : 'text-h1 font-display tracking-tight text-ink'}>
                     {title}

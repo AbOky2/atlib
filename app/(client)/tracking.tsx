@@ -19,6 +19,7 @@ import { liveActivityRunning } from '../../src/lib/liveActivity';
 import { arrivalTimeLabel } from '../../src/lib/eta';
 import { changeToGive } from '../../src/lib/cash';
 import { DELIVERY_FEE_XAF, formatXaf } from '../../src/lib/pricing';
+import { articlesLabel } from '../../src/lib/orderDisplay';
 import { formatChadPhone } from '../../src/lib/phone';
 import { COLORS } from '../../src/lib/palette';
 import { openSupportChat, SUPPORT_ORDER_MESSAGE } from '../../src/lib/support';
@@ -268,6 +269,7 @@ export default function TrackingScreen() {
         [activeOrder?.order_items],
     );
 
+    const articleCount = items.reduce((sum, i) => sum + i.quantity, 0);
     const orderTotal = activeOrder ? (activeOrder.total_xaf ?? 0) : 0;
     // From the order itself, not from today's tariff: a past receipt must not change.
     const subtotal = activeOrder?.subtotal_xaf ?? items.reduce((sum, i) => sum + i.price * i.quantity, 0);
@@ -334,7 +336,7 @@ export default function TrackingScreen() {
         return (
             <View className="flex-1 bg-background">
                 <ScreenHeader title="Suivi" back="close" onBack={() => router.replace('/home')} />
-                <View className="flex-1 items-center justify-center" style={{ paddingTop: headerOffset }}>
+                <View className="flex-1 items-center" style={{ paddingTop: headerOffset + 64 }}>
                     {searching ? <ActivityIndicator color={COLORS.ink} className="mb-6" /> : null}
                     <EmptyState
                         icon={Package}
@@ -415,8 +417,8 @@ export default function TrackingScreen() {
                     <Button label="J’ai reçu ma commande" onPress={handleConfirmReception} loading={mutating} className="mb-6" />
                 )}
 
-                {/* Step tracker */}
-                {!cancelled && (
+                {/* Step tracker — gone once delivered: every tick is behind, the receipt matters. */}
+                {!cancelled && activeOrder.status !== 'DELIVERED' && (
                     <Card className="p-4 mb-4">
                         <TypeText variant="h3" className="mb-4 font-title" accessibilityRole="header">Progression</TypeText>
                         {STATUS_FLOW.map((status, i) => (
@@ -459,13 +461,13 @@ export default function TrackingScreen() {
                             }}
                             accessibilityRole="button"
                             accessibilityState={{ expanded: isOrderDetailsExpanded }}
-                            accessibilityLabel={`Détails de la commande, ${items.length} article${items.length > 1 ? 's' : ''}, total ${formatXaf(orderTotal)}`}
+                            accessibilityLabel={`Détails de la commande, ${articlesLabel(articleCount)}, total ${formatXaf(orderTotal)}`}
                             className="w-full px-5 py-5 flex-row justify-between items-center active:bg-fill"
                         >
                             <View className="flex-row items-center" style={{ gap: 12 }}>
                                 <ShoppingBag color={COLORS.ink} size={20} strokeWidth={2} />
                                 <Text className="font-labelbold text-body tracking-tight text-ink">
-                                    Détails · {items.length} article{items.length > 1 ? 's' : ''}
+                                    Détails · {articlesLabel(articleCount)}
                                 </Text>
                             </View>
                             <View className="flex-row items-center" style={{ gap: 12 }}>

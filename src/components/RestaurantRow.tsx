@@ -4,6 +4,7 @@ import { View, Text, Pressable } from 'react-native';
 import { RemoteImage } from './RemoteImage';
 import { ClosedBadge } from './ClosedBadge';
 import { RatingBadge } from './RatingBadge';
+import { formatRating } from '../lib/format';
 import { isAcceptingOrders } from '../lib/availability';
 import { DELIVERY_FEE_XAF, formatXaf } from '../lib/pricing';
 import { SCREEN_GUTTER } from './ui';
@@ -67,15 +68,15 @@ export function RestaurantRow({
                 </View>
 
                 <Text numberOfLines={1} className="text-label text-ink-muted font-body mt-1">
-                    {restaurant.genre}
+                    {/* A row that carries an action keeps the name whole: the rating joins the text. */}
+                    {[trailing && restaurant.rating != null ? `★ ${formatRating(restaurant.rating)}` : null, restaurant.genre].filter(Boolean).join(' · ')}
                 </Text>
 
                 <Text numberOfLines={1} className="text-label text-ink-muted font-body">
                     {[`Livraison ${formatXaf(DELIVERY_FEE_XAF)}`, estimate].filter(Boolean).join(' · ')}
                 </Text>
             </View>
-            <RatingBadge rating={restaurant.rating} />
-            {trailing}
+            {trailing ?? <RatingBadge rating={restaurant.rating} />}
         </Pressable>
     );
 }

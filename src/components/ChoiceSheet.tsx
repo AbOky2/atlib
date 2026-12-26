@@ -5,7 +5,6 @@ import { Check } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 
 import { TypeText, Button, TOUCH_MIN } from './ui';
-import { shadowSheet } from '../lib/elevation';
 import { COLORS } from '../lib/palette';
 
 export interface ChoiceOption<K extends string> { key: K; label: string; hint?: string }
@@ -49,7 +48,7 @@ export function ChoiceSheet<K extends string>({
             <View
                 accessibilityViewIsModal
                 className="bg-surface rounded-t-sheet px-4 pt-3"
-                style={[shadowSheet, { paddingBottom: Math.max(insets.bottom, 20), maxHeight: '85%' }]}
+                style={[{ paddingBottom: Math.max(insets.bottom, 20), maxHeight: '85%' }]}
             >
                 <View className="items-center mb-5">
                     <View className="w-10 h-1 rounded-full bg-fill-strong" />

@@ -399,7 +399,7 @@ export default function RestaurantDetailsScreen() {
                                                         <Utensils color={COLORS.inkFaint} size={28} strokeWidth={1.8} />
                                                     )}
                                                 </View>
-                                                <Pressable
+                                                {isOpen ? (<Pressable
                                                     onPress={() => openDish(item)}
                                                     accessibilityRole="button"
                                                     accessibilityLabel={`Ajouter ${item.name}`}
@@ -409,7 +409,7 @@ export default function RestaurantDetailsScreen() {
                                                     <View className="w-9 h-9 bg-surface rounded-full items-center justify-center" style={shadowFloat}>
                                                         <Plus color={COLORS.ink} size={20} strokeWidth={2.2} />
                                                     </View>
-                                                </Pressable>
+                                                </Pressable>) : null}
                                             </View>
                                         </Pressable>
                                     ))}

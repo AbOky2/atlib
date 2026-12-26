@@ -49,7 +49,8 @@ const VARIANT_CLASS: Record<TextVariant, string> = {
     body: 'text-body font-body',
     label: 'text-label font-label',
     caption: 'text-caption font-body',
-    eyebrow: 'text-eyebrow font-label uppercase tracking-eyebrow',
+    // Sentence case on purpose: tracked capitals shout next to food and prices.
+    eyebrow: 'text-caption font-label',
 };
 
 const TONE_CLASS: Record<TextTone, string> = {
@@ -405,12 +406,12 @@ export function SearchField({
     className?: string;
 } & Omit<TextInputProps, 'value' | 'onChangeText' | 'placeholder'>) {
     return (
-        <View className={`flex-row items-center bg-fill rounded-card pl-4 ${className}`} style={{ height: 52 }}>
-            <Search color={COLORS.inkFaint} size={20} strokeWidth={2} />
+        <View className={`flex-row items-center bg-fill rounded-full pl-4 ${className}`} style={{ height: 48 }}>
+            <Search color={COLORS.ink} size={20} strokeWidth={2.2} />
             <TextInput
-                className="flex-1 h-full px-3 text-bodylg font-body text-ink"
+                className="flex-1 h-full px-3 text-body font-label text-ink"
                 placeholder={placeholder}
-                placeholderTextColor={COLORS.inkFaint}
+                placeholderTextColor={COLORS.inkMuted}
                 value={value}
                 onChangeText={onChangeText}
                 accessibilityLabel={placeholder}
@@ -621,7 +622,7 @@ export function EmptyState({
             {message ? (
                 <TypeText tone={dark ? 'onDarkMuted' : 'secondary'} className="text-center mt-2">{message}</TypeText>
             ) : null}
-            {action ? <View className="mt-6 self-stretch">{action}</View> : null}
+            {action ? <View className="mt-6" style={{ minWidth: 240 }}>{action}</View> : null}
         </View>
     );
 }

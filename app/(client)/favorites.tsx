@@ -56,7 +56,7 @@ export default function FavoritesScreen() {
                 contentContainerStyle={{ paddingTop: headerOffset + 8, paddingBottom: Math.max(insets.bottom, 24) + 24, flexGrow: 1 }}
                 showsVerticalScrollIndicator={false}
                 ListEmptyComponent={
-                    <View className="flex-1 justify-center">
+                    <View style={{ paddingTop: 48 }}>
                         <EmptyState
                             icon={Heart}
                             title="Aucun favori"

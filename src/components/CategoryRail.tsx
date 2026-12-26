@@ -6,11 +6,11 @@ import { COLORS } from '../lib/palette';
 import { SCREEN_GUTTER } from './ui';
 
 /** Minimum width of one cuisine: the glyph, its word, nothing to spare. */
-const MIN_ITEM_WIDTH = 64;
-const GLYPH = 40;
+const MIN_ITEM_WIDTH = 56;
+const GLYPH = 44;
 
 /**
- * The cuisine rail — Uber Eats' shape, NOIR's typography, Fluent's drawings.
+ * The cuisine rail — Uber Eats' shape, Naakul's own drawings.
  *
  * With a handful of cuisines the row spreads across the page width, aligned on
  * the gutter, so a wide phone never shows five items huddled on the left. Only
@@ -43,8 +43,8 @@ export function CategoryRail({
                 className="items-center active:opacity-60"
                 style={{ width: itemWidth, paddingVertical: 4 }}
             >
-                {/* Unselected cuisines step back without going grey. */}
-                <View style={{ opacity: active ? 1 : 0.82, height: GLYPH + 4, justifyContent: 'center' }}>
+                {/* Full colour always: the food sells itself, weight and bar mark the choice. */}
+                <View style={{ height: GLYPH + 4, justifyContent: 'center' }}>
                     <CategoryIcon id={id} size={GLYPH} />
                 </View>
                 <Text

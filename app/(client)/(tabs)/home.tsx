@@ -179,7 +179,7 @@ export default function ClientHomeScreen() {
                             <MapPin color={COLORS.ink} size={18} strokeWidth={2.2} />
                         </View>
                         <View className="flex-1">
-                            <Text className="text-eyebrow font-label uppercase tracking-eyebrow text-ink-faint">
+                            <Text className="text-caption font-label text-ink-faint">
                                 {selectedAddress ? 'Livrer à' : 'Adresse'}
                             </Text>
                             <View className="flex-row items-center" style={{ gap: 4 }}>

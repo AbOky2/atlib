@@ -35,6 +35,7 @@
     "src/lib/authLinks.ts",
     "src/lib/orderErrors.ts",
     "src/lib/cataloguePersistence.ts",
-    "src/lib/format.ts"
+    "src/lib/format.ts",
+    "src/lib/orderDisplay.ts"
   ]
 }

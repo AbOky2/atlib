@@ -5,7 +5,6 @@ import { TriangleAlert, HelpCircle } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 
 import { useCartStore } from '../../src/store/cartStore';
-import { shadowSheet } from '../lib/elevation';
 import { COLORS } from '../lib/palette';
 
 /**
@@ -81,8 +80,8 @@ export default function GlobalDialog() {
                 <Animated.View accessibilityViewIsModal
                     className="bg-surface rounded-t-sheet px-4 pt-3"
                     style={[
-                        shadowSheet,
-                        { shadowOffset: { width: 0, height: -12 }, maxHeight: '90%', paddingBottom: Math.max(insets.bottom, 20), transform: [{ translateY: sheetY }] },
+                        // No shadow: the dimmed page behind already lifts the sheet.
+                        { maxHeight: '90%', paddingBottom: Math.max(insets.bottom, 20), transform: [{ translateY: sheetY }] },
                     ]}
                 >
                     <ScrollView bounces={false}>
@@ -112,7 +111,7 @@ export default function GlobalDialog() {
                     <Pressable
                         onPress={handleConfirm}
                         accessibilityRole="button"
-                        className="w-full h-14 rounded-full items-center justify-center active:scale-[0.98] mb-2"
+                        className="w-full h-14 rounded-chip items-center justify-center active:scale-[0.98] mb-2"
                         style={{ backgroundColor: destructive ? COLORS.danger : COLORS.ink }}
                     >
                         <Text className="text-white text-body font-labelbold">{confirmText}</Text>
@@ -120,7 +119,7 @@ export default function GlobalDialog() {
                     <Pressable
                         onPress={handleCancel}
                         accessibilityRole="button"
-                        className="w-full h-14 rounded-full items-center justify-center bg-fill active:bg-fill-strong"
+                        className="w-full h-14 rounded-chip items-center justify-center bg-fill active:bg-fill-strong"
                     >
                         <Text className="text-ink text-body font-labelbold">{cancelText}</Text>
                     </Pressable>
