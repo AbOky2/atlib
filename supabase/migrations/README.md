@@ -42,7 +42,7 @@ Le second lot ajoute une file durable, ses reprises et les reçus Expo dans `202
    événements terminés depuis 30 jours et du journal `pg_cron` (3 jours), jamais des commandes ; `system_health()`
    pour la surveillance. Rejouable. Sans elle, l'app fonctionne.
 10. `202612260001_free_plan_size.sql` — plan gratuit (500 Mo) : vide `net._http_response` (1,57 Go de réponses pg_net
-    jamais nettoyées par l'autovacuum), la passe au `VACUUM` toutes les heures (job `naakul-vacuum-http-responses`)
+    jamais nettoyées par l'autovacuum), la vide ensuite chaque nuit (job `naakul-clear-http-responses`)
     et classe obsolètes les notifications jamais envoyées depuis plus d'un jour. À appliquer avec le redéploiement de
     `notify-order` (sa vérification d'accès refusait la base : 401 à chaque appel). Rejouable.
 11. `202612260002_service_fee_only.sql` — remplacée par la suivante, inutile de l'appliquer.

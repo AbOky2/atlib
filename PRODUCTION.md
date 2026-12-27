@@ -233,7 +233,8 @@ d'événements, 32 clients ; ces chiffres comparent deux versions, ils ne prédi
   16 événements chaque minute.
 - **Corrigé** : `notify-order` accepte un JWT `service_role` de ce projet (la passerelle en vérifie la signature :
   ne jamais la déployer avec `--no-verify-jwt`), `supabase/functions/notify-order/auth.ts` ;
-  `202612260001_free_plan_size.sql` vide la table, la passe au `VACUUM` toutes les heures et classe obsolètes les
+  `202612260001_free_plan_size.sql` vide la table, la revide chaque nuit (un `VACUUM` serait ignoré : la table appartient à
+  `supabase_admin`) et classe obsolètes les
   événements jamais envoyés depuis plus d'un jour (sinon des clients recevraient « Commande annulée » des mois après).
 - **Ordre en production** : `202611170001_review_autopilot.sql`, `202612250001_scale_and_health.sql`,
   `202612260001_free_plan_size.sql`, puis `supabase functions deploy notify-order`, puis `supabase/verify_remote.sql`

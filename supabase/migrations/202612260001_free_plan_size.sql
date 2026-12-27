@@ -10,8 +10,9 @@
 --
 -- 1. Vider la table rend l'espace au disque tout de suite. Ce ne sont que des
 --    réponses de débogage : aucun code ne les lit.
--- 2. Un VACUUM horaire lancé par pg_cron garde ensuite la table à la taille de
---    six heures de réponses.
+-- 2. pg_cron la vide ensuite chaque nuit. Pas un VACUUM : la table appartient à
+--    supabase_admin, et PostgreSQL ignore (simple avertissement) le VACUUM d'un
+--    rôle qui n'est pas propriétaire. TRUNCATE, lui, est un droit accordé.
 -- 3. Les événements jamais envoyés depuis plus d'un jour sont classés obsolètes.
 --    Sinon, une fois notify-order réparée, des clients recevraient « Commande
 --    annulée » pour des commandes vieilles de plusieurs mois.
@@ -26,9 +27,10 @@ BEGIN
     TRUNCATE net._http_response;
   END IF;
   IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_cron') THEN
-    PERFORM cron.unschedule(jobid) FROM cron.job WHERE jobname = 'naakul-vacuum-http-responses';
+    PERFORM cron.unschedule(jobid) FROM cron.job WHERE jobname IN ('naakul-vacuum-http-responses', 'naakul-clear-http-responses');
     IF to_regclass('net._http_response') IS NOT NULL THEN
-      PERFORM cron.schedule('naakul-vacuum-http-responses', '23 * * * *', 'VACUUM net._http_response');
+      -- lock_timeout : si pg_net écrit à cet instant, on renonce jusqu'à la nuit suivante.
+      PERFORM cron.schedule('naakul-clear-http-responses', '23 2 * * *', 'SET lock_timeout = ''10s''; TRUNCATE net._http_response');
     END IF;
     -- Historique des jobs : purge_technical_history (202612250001) le borne ensuite à trois jours.
     DELETE FROM cron.job_run_details WHERE end_time < now() - interval '3 days';

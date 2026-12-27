@@ -88,7 +88,7 @@ SELECT section, check_name, ok, detail FROM (
    (SELECT count(*)::text FROM public.orders WHERE status NOT IN ('DELIVERED','CANCELLED') AND created_at < now() - interval '6 hours')),
  ('taille de la base sous 400 Mo (plan gratuit : 500 Mo)', pg_database_size(current_database()) < 400 * 1024 * 1024,
    pg_size_pretty(pg_database_size(current_database()))),
- ('réponses pg_net (net._http_response) sous 50 Mo (VACUUM horaire, 202612260001)',
+ ('réponses pg_net (net._http_response) sous 50 Mo (vidées chaque nuit, 202612260001)',
    coalesce(pg_total_relation_size(to_regclass('net._http_response')), 0) < 50 * 1024 * 1024,
    pg_size_pretty(coalesce(pg_total_relation_size(to_regclass('net._http_response')), 0)))
 ) AS t(check_name, ok, detail)
