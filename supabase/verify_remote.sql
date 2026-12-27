@@ -43,9 +43,9 @@ SELECT section, check_name, ok, detail FROM (
   SELECT 1 AS section, check_name, ok, detail FROM (VALUES
  ('create_order validée serveur (migration intégrité)',
    EXISTS (SELECT 1 FROM pg_proc WHERE proname='create_order' AND prosrc LIKE '%INVALID_ZONE%'), NULL),
- ('livraison selon la distance (202612260003, avant de publier l''app)',
-   EXISTS (SELECT 1 FROM pg_proc WHERE proname='create_order' AND prosrc LIKE '%delivery_pricing%'), NULL),
- ('chaque restaurant actif a un quartier (sinon livraison au prix du milieu)',
+ ('livraison : tarifs par restaurant et par quartier (202612260003, avant de publier l''app)',
+   EXISTS (SELECT 1 FROM pg_proc WHERE proname='create_order' AND prosrc LIKE '%restaurant_delivery_fee(%'), NULL),
+ ('chaque restaurant actif a un quartier (sert au tarif proposé)',
    (SELECT count(*) = 0 FROM public.restaurants r WHERE r.is_active AND to_jsonb(r)->>'zone' IS NULL),
    (SELECT string_agg(r.name, ', ') FROM public.restaurants r WHERE r.is_active AND to_jsonb(r)->>'zone' IS NULL)),
  ('garde des transitions de statut',

@@ -46,7 +46,8 @@ Le second lot ajoute une file durable, ses reprises et les reçus Expo dans `202
     et classe obsolètes les notifications jamais envoyées depuis plus d'un jour. À appliquer avec le redéploiement de
     `notify-order` (sa vérification d'accès refusait la base : 401 à chaque appel). Rejouable.
 11. `202612260002_service_fee_only.sql` — remplacée par la suivante, inutile de l'appliquer.
-12. `202612260003_delivery_by_distance.sql` — livraison selon la distance entre quartiers : tables `delivery_zones` et
+12. `202612260003_delivery_by_distance.sql` — frais de livraison par quartier du client : prix convenus avec chaque
+    restaurant (`restaurant_delivery_fees`, saisis dans l'administration), sinon tarif commun selon la distance : tables `delivery_zones` et
     `delivery_tariffs` (500 F sous 3 km, 1 000 F sous 7 km, 1 500 F au-delà), colonne `restaurants.zone`, RPC
     `delivery_fees(quartier)`. **À appliquer avant de publier l'app**. Les versions installées (1 500 F) restent
     acceptées. Un prix se change dans `delivery_tariffs`, sans republier. Rejouable.

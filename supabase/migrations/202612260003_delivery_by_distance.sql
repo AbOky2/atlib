@@ -1,4 +1,6 @@
--- Frais de livraison selon la distance, entre le quartier du restaurant et celui du client.
+-- Frais de livraison : chaque restaurant a ses propres prix, un par quartier du client, fixés avec
+-- Naakul dans l'espace d'administration (Restaurants → Tarifs de livraison).
+-- Tant qu'un prix n'est pas fixé, le tarif commun s'applique, selon la distance entre les quartiers.
 --
 -- Aucune position GPS : le client choisit déjà son quartier. Rien de nouveau n'est collecté, les
 -- déclarations Google Play et Apple ne changent pas.
@@ -6,12 +8,12 @@
 -- Remplace 202612260002_service_fee_only.sql (inutile de l'appliquer avant). À APPLIQUER AVANT de
 -- publier l'app : elle lit ses prix ici, et create_order refuse tout total différent.
 --
--- Changer un prix, sans republier l'app :
+-- Changer le tarif commun, sans republier l'app :
 --   UPDATE delivery_tariffs SET fee_xaf = 750 WHERE fee_xaf = 500;
 -- Placer un restaurant : son quartier, dans l'espace d'administration, ou
 --   UPDATE restaurants SET zone = 'Moursal' WHERE name = '...';
 --
--- Idempotent : rejouer ne remet ni les tarifs ni les quartiers modifiés depuis.
+-- Idempotent : rejouer ne remet ni les tarifs (communs ou propres à un restaurant) ni les quartiers modifiés depuis.
 BEGIN;
 
 -- Centre de chaque quartier : Overture Maps, version 2026-12-16 (données OpenStreetMap, licence ODbL).
@@ -81,13 +83,50 @@ RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS
 $$;
 REVOKE ALL ON FUNCTION public.delivery_fee_xaf(text, text) FROM PUBLIC, anon, authenticated;
 
+-- Les prix convenus avec chaque restaurant. Le plafond arrête une faute de frappe (5000 pour 500).
+CREATE TABLE IF NOT EXISTS public.restaurant_delivery_fees (
+    restaurant_id uuid NOT NULL REFERENCES public.restaurants(id) ON DELETE CASCADE,
+    zone          text NOT NULL REFERENCES public.delivery_zones(name) ON UPDATE CASCADE ON DELETE CASCADE,
+    fee_xaf       integer NOT NULL CHECK (fee_xaf BETWEEN 0 AND 5000),
+    PRIMARY KEY (restaurant_id, zone)
+);
+ALTER TABLE public.restaurant_delivery_fees ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.restaurant_delivery_fees FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.restaurant_delivery_fees TO authenticated;
+DROP POLICY IF EXISTS "Admins set delivery fees" ON public.restaurant_delivery_fees;
+CREATE POLICY "Admins set delivery fees" ON public.restaurant_delivery_fees FOR ALL TO authenticated
+  USING ((SELECT public.is_admin())) WITH CHECK ((SELECT public.is_admin()));
+
+-- LE prix d'une livraison : celui du restaurant, sinon le tarif commun.
+CREATE OR REPLACE FUNCTION public.restaurant_delivery_fee(p_restaurant uuid, p_zone text)
+RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT coalesce(
+    (SELECT f.fee_xaf FROM restaurant_delivery_fees f WHERE f.restaurant_id = p_restaurant AND f.zone = p_zone),
+    delivery_fee_xaf((SELECT r.zone FROM restaurants r WHERE r.id = p_restaurant), p_zone))
+$$;
+REVOKE ALL ON FUNCTION public.restaurant_delivery_fee(uuid, text) FROM PUBLIC, anon, authenticated;
+
+-- La grille d'un restaurant pour l'administration : agreed = prix fixé avec lui, sinon proposition.
+CREATE OR REPLACE FUNCTION public.restaurant_delivery_grid(p_restaurant uuid)
+RETURNS TABLE (zone text, fee_xaf integer, agreed boolean)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+#variable_conflict use_column
+BEGIN
+  IF NOT coalesce(public.is_admin(), false) THEN RAISE EXCEPTION 'forbidden' USING ERRCODE = '42501'; END IF;
+  RETURN QUERY SELECT z.name, restaurant_delivery_fee(p_restaurant, z.name),
+      EXISTS (SELECT 1 FROM restaurant_delivery_fees f WHERE f.restaurant_id = p_restaurant AND f.zone = z.name)
+    FROM delivery_zones z ORDER BY z.name;
+END $$;
+REVOKE ALL ON FUNCTION public.restaurant_delivery_grid(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.restaurant_delivery_grid(uuid) TO authenticated;
+
 -- Ce que l'app affiche : { "<id du restaurant>": prix } pour le quartier du client. Sans quartier (NULL) :
 -- le prix le plus bas de chaque restaurant, affiché « dès … ».
 CREATE OR REPLACE FUNCTION public.delivery_fees(p_zone text)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT coalesce(jsonb_object_agg(r.id, CASE WHEN p_zone IS NULL
-           THEN (SELECT min(delivery_fee_xaf(r.zone, z.name)) FROM delivery_zones z)
-           ELSE delivery_fee_xaf(r.zone, p_zone) END), '{}'::jsonb)
+           THEN (SELECT min(restaurant_delivery_fee(r.id, z.name)) FROM delivery_zones z)
+           ELSE restaurant_delivery_fee(r.id, p_zone) END), '{}'::jsonb)
     FROM restaurants r
    WHERE r.is_active AND (p_zone IS NULL OR EXISTS (SELECT 1 FROM delivery_zones z WHERE z.name = p_zone))
 $$;
@@ -144,7 +183,7 @@ BEGIN
     -- Les versions installées avant ce tarif n'envoient pas delivery_pricing : elles ont affiché 1500 F au
     -- client, elles restent à 1500 F. Quand plus personne ne les utilise, garder la branche 'zone' seule.
     v_delivery_fee := CASE WHEN payload->>'delivery_pricing' = 'zone'
-      THEN public.delivery_fee_xaf(v_restaurant.zone, payload->>'delivery_zone') ELSE 1500 END;
+      THEN public.restaurant_delivery_fee(v_restaurant.id, payload->>'delivery_zone') ELSE 1500 END;
     IF jsonb_typeof(payload->'items') IS DISTINCT FROM 'array' THEN
         RAISE EXCEPTION 'INVALID_ITEMS' USING ERRCODE = '22023';
     END IF;

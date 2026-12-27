@@ -64,10 +64,30 @@ SELECT set_config('request.jwt.claim.sub','30000000-0000-4000-8000-0000000000b4'
 DO $$ BEGIN
  BEGIN UPDATE restaurants SET zone='Gassi' WHERE id='10000000-0000-4000-8000-0000000000b1'; RAISE EXCEPTION 'restaurant moved itself';
  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN INSERT INTO restaurant_delivery_fees VALUES ('10000000-0000-4000-8000-0000000000b1','Farcha',5000); RAISE EXCEPTION 'restaurant set its own price';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM restaurant_delivery_grid('10000000-0000-4000-8000-0000000000b1'); RAISE EXCEPTION 'grid exposed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
  BEGIN PERFORM 1 FROM delivery_tariffs; RAISE EXCEPTION 'tariffs exposed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 END $$;
 SELECT set_config('request.jwt.claim.sub','30000000-0000-4000-8000-0000000000b5', true);
 UPDATE restaurants SET zone='Gassi' WHERE id='10000000-0000-4000-8000-0000000000b1';
+-- The price agreed with a restaurant replaces the common tariff, for it and that zone alone.
+INSERT INTO restaurant_delivery_fees VALUES ('10000000-0000-4000-8000-0000000000b1','Farcha',750),('10000000-0000-4000-8000-0000000000b1','Walya',250);
+DO $$ BEGIN
+ IF (SELECT count(*) FILTER (WHERE agreed) || '/' || count(*) FROM restaurant_delivery_grid('10000000-0000-4000-8000-0000000000b1')) <> '2/10' THEN RAISE EXCEPTION 'grid'; END IF;
+ IF (delivery_fees('Farcha')->>'10000000-0000-4000-8000-0000000000b1')::int <> 750 OR (delivery_fees(NULL)->>'10000000-0000-4000-8000-0000000000b1')::int <> 250
+  OR (delivery_fees('Farcha')->>'10000000-0000-4000-8000-0000000000b2')::int <> 1000 THEN RAISE EXCEPTION 'agreed price not shown'; END IF;
+ BEGIN UPDATE restaurant_delivery_fees SET fee_xaf=50000; RAISE EXCEPTION 'typo accepted'; EXCEPTION WHEN check_violation THEN NULL; END;
+END $$;
+RESET ROLE;
+UPDATE orders SET status='CANCELLED' WHERE customer_id='30000000-0000-4000-8000-0000000000b2';
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','30000000-0000-4000-8000-0000000000b2', true);
+SELECT pg_temp.reject(jsonb_set(pg_temp.payload('b2','Farcha',1500,5000,NULL),'{client_request_id}','"90000000-0000-4000-8000-0000000000bf"'),'PRICE_CHANGED');
+DO $$ DECLARE o orders; BEGIN
+ o := create_order(jsonb_set(pg_temp.payload('b2','Farcha',750,4250,NULL),'{client_request_id}','"90000000-0000-4000-8000-0000000000bf"'));
+ IF o.total_xaf<>4250 OR o.delivery_fee_xaf<>750 THEN RAISE EXCEPTION 'agreed price order'; END IF;
+END $$;
 RESET ROLE;
 DO $$ BEGIN
  IF (SELECT zone FROM restaurants WHERE id='10000000-0000-4000-8000-0000000000b1') <> 'Gassi' THEN RAISE EXCEPTION 'admin could not place it'; END IF;
