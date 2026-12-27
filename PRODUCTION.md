@@ -248,6 +248,7 @@ d'événements, 32 clients ; ces chiffres comparent deux versions, ils ne prédi
   Chaque restaurant fixe avec nous un prix par quartier du client (administration → Restaurants → Tarifs de livraison).
   Tant qu'un prix n'est pas fixé, le tarif commun s'applique :
   500 F sous 3 km, 1 000 F de 3 à 7 km, 1 500 F au-delà. Tous les quartiers sont livrés.
+- **Aucun refus de quartier** : le motif « Adresse non desservie » n'est plus proposé aux restaurants.
 - **Distance** : à vol d'oiseau, de quartier à quartier. Pas de GPS : aucune donnée nouvelle, aucune autorisation, et les
   déclarations Google Play et Apple restent justes. Le GPS viendra avec la seconde version, si besoin.
 - **Un seul endroit** : l'app lit ses prix dans la base (`delivery_fees`), qui recalcule le total de chaque commande.

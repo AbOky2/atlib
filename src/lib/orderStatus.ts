@@ -110,7 +110,8 @@ export interface StatusMeta {
 export const CANCELLATION_REASONS = ['OUT_OF_STOCK', 'CLOSED', 'ADDRESS_NOT_SERVED', 'CUSTOMER_UNREACHABLE', 'CUSTOMER', 'NO_RESPONSE', 'ABANDONED', 'OTHER'] as const;
 export type CancellationReason = (typeof CANCELLATION_REASONS)[number];
 /** Reasons a restaurant can choose, in the order they are offered. */
-export const RESTAURANT_CANCELLATION_REASONS: readonly CancellationReason[] = ['OUT_OF_STOCK', 'CLOSED', 'ADDRESS_NOT_SERVED', 'CUSTOMER_UNREACHABLE', 'OTHER'];
+// ADDRESS_NOT_SERVED is no longer offered: restaurants deliver to every zone. Past orders keep its label.
+export const RESTAURANT_CANCELLATION_REASONS: readonly CancellationReason[] = ['OUT_OF_STOCK', 'CLOSED', 'CUSTOMER_UNREACHABLE', 'OTHER'];
 
 export const CANCELLATION_COPY: Record<CancellationReason, { label: string; customer: string }> = {
     OUT_OF_STOCK: { label: 'Plat en rupture', customer: "Un plat de votre commande n'est plus disponible." },
