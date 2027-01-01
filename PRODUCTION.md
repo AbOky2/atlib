@@ -241,3 +241,14 @@ d'événements, 32 clients ; ces chiffres comparent deux versions, ils ne prédi
 - **Build iOS** : le profil de provisionnement App Store a expiré. Une build non interactive exige une clé API App
   Store Connect ; sinon lancer `eas build --platform ios --profile production --auto-submit` dans un terminal et se
   connecter au compte Apple. La tentative du 25 décembre a consommé le numéro de build 4.
+
+## 1er janvier 2027 — production corrigée, iOS 1.0.0 (5) soumise, Android 1.0.0 (4) construite
+
+- **Production** : les trois migrations (`202611170001`, `202612250001`, `202612260001`) sont appliquées et
+  `notify-order` est déployée (version 3, JWT vérifié). `verify_remote.sql` est entièrement au vert : base à 44 Mo,
+  `net._http_response` à 48 ko, appels de la base à `notify-order` en 200, 16 vieux événements classés obsolètes,
+  compte de revue reconnu, job `naakul-review-autopilot` toutes les 15 s.
+- **iOS** : build 1.0.0 (5), commit `630a2fd`, soumise à Apple en réponse au rejet 2.1(a).
+- **Android** : build 1.0.0 (4), même commit, `.aab` sur EAS. Aucune clé de compte de service Google n'est
+  enregistrée chez EAS : `--auto-submit` échoue en mode non interactif. Dépôt manuel dans Play Console, ou clé à
+  configurer une fois (voir [ANDROID.md](ANDROID.md), section 4) pour que `eas submit` prenne le relais.
